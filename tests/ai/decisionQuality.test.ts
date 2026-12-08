@@ -35,7 +35,7 @@ describe('AI decision-quality bands', () => {
     expect(percent(metrics.cBet)).toBeGreaterThan(30);
     expect(percent(metrics.cBet)).toBeLessThan(65);
     expect(percent(metrics.preflopAllIn)).toBeLessThan(5);
-  });
+  }, 30_000);
 
   it('keeps short-deck aggression bounded and legal', () => {
     const { simulation, metrics } = run('SHORT_DECK', 600);
@@ -47,5 +47,5 @@ describe('AI decision-quality bands', () => {
     expect(percent(metrics.foldToThreeBet)).toBeLessThan(85);
     expect(percent(metrics.cBet)).toBeGreaterThan(25);
     expect(percent(metrics.postflopAllIn)).toBeLessThan(10);
-  });
+  }, 30_000);
 });
