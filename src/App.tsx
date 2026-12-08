@@ -9,7 +9,7 @@ import { settleGameState } from './game/handSettlement';
 import type { GameState, PlayerAction } from './game/gameState';
 import type { GameMode } from './game/rules';
 import type { TableLevelId } from './career/tableLevels';
-import { getTableLevel } from './career/tableLevels';
+import { getTableLevel, levelForBigBlind } from './career/tableLevels';
 import type { HandSummary } from './career/handHistory';
 import type { HandSnapshot } from './types/persistence';
 import { CareerPage } from './pages/Career/CareerPage';
@@ -21,6 +21,7 @@ import { StatisticsPage } from './pages/Statistics/StatisticsPage';
 import { TableSelectPage } from './pages/TableSelect/TableSelectPage';
 import { TournamentSelectPage } from './pages/TournamentSelect/TournamentSelectPage';
 import { TournamentResultPage } from './pages/TournamentResult/TournamentResultPage';
+import { ConfirmDialog } from './components/ConfirmDialog/ConfirmDialog';
 import { flushCareerPersistenceQueue, useCareerStore } from './store/careerStore';
 import { flushGamePersistenceQueue, useGameStore } from './store/gameStore';
 import { useSettingsStore } from './store/settingsStore';
@@ -95,14 +96,6 @@ export function finishTableExitTransition(career: CareerState, tableState: GameS
   }
   const human = tableState.players.find((player) => player.isHuman);
   return leaveTable(next, human?.stack ?? 0, tableState.sessionId);
-}
-
-function levelForBigBlind(bigBlind: number): TableLevelId {
-  if (bigBlind >= 1_000) return 5;
-  if (bigBlind >= 500) return 4;
-  if (bigBlind >= 200) return 3;
-  if (bigBlind >= 100) return 2;
-  return 1;
 }
 
 export function createNextHand(current: GameState): GameState {
@@ -242,6 +235,7 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
   const [statisticsMatchType, setStatisticsMatchType] = useState<'CASH' | 'MINI_TOURNAMENT'>('CASH');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [cashBuyInError, setCashBuyInError] = useState<string | null>(null);
+  const [pendingNewCareer, setPendingNewCareer] = useState<string | null>(null);
   const [tournamentResult, setTournamentResult] = useState<TournamentState | null>(initialGame?.tournamentState ?? null);
   const audioHand = useRef<string | null>(null);
   useEffect(() => {
@@ -348,12 +342,18 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
   }, [game, leaveRequested, career]);
 
   const ensureCareer = () => career ?? createNewCareer('玩家');
-  const startNewCareer = (nickname: string) => {
-    if (career && typeof window !== 'undefined' && !window.confirm('新建生涯将清除当前进度，是否继续？')) return;
+  const completeNewCareer = (nickname: string) => {
+    setPendingNewCareer(null);
     setGame(null);
     setLoadError(null);
     createNewCareer(nickname);
     setView('CAREER');
+  };
+  const startNewCareer = (nickname: string) => {
+    // Replacing an existing career is destructive; confirm it with the same
+    // accessible dialog used for all-in decisions instead of window.confirm.
+    if (career) { setPendingNewCareer(nickname); return; }
+    completeNewCareer(nickname);
   };
   const enterTable = (mode: GameMode, tableSize: 2 | 3 | 4 | 5 | 6 | 8 | 9, level: TableLevelId) => {
     const currentCareer = ensureCareer();
@@ -522,5 +522,5 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
   else if (view === 'HISTORY' && career) content = <HistoryPage career={career} />;
   else if (view === 'SETTINGS') content = <SettingsPage />;
   else content = <HomePage career={career} loadError={loadError} onContinue={() => setView('CAREER')} onNewCareer={startNewCareer} onNavigate={(next) => setView(next)} />;
-  return <div className="app-shell" onPointerDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} onKeyDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} style={{ '--color-bg': '#FFFFFF' } as React.CSSProperties}><header className="app-header"><button className="brand-button" disabled={Boolean(game)} onClick={() => navigate('HOME')}>本地德州扑克生涯</button><nav>{career && !game && <><button className="link-button" onClick={() => navigate('CAREER')}>生涯</button><button className="link-button" onClick={() => navigate('TABLE_SELECT')}>牌桌</button><button className="link-button" onClick={() => navigate('SETTINGS')}>设置</button></>}</nav></header>{loadError && view !== 'HOME' && <p className="load-error" role="alert">{loadError}</p>}{cashBuyInError && game && <p className="cash-buy-in-status cash-buy-in-status--error" role="alert">{cashBuyInError}</p>}{content}</div>;
+  return <div className="app-shell" onPointerDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} onKeyDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} style={{ '--color-bg': '#FFFFFF' } as React.CSSProperties}><header className="app-header"><button className="brand-button" disabled={Boolean(game)} onClick={() => navigate('HOME')}>本地德州扑克生涯</button><nav>{career && !game && <><button className="link-button" onClick={() => navigate('CAREER')}>生涯</button><button className="link-button" onClick={() => navigate('TABLE_SELECT')}>牌桌</button><button className="link-button" onClick={() => navigate('SETTINGS')}>设置</button></>}</nav></header>{loadError && view !== 'HOME' && <p className="load-error" role="alert">{loadError}</p>}{cashBuyInError && game && <p className="cash-buy-in-status cash-buy-in-status--error" role="alert">{cashBuyInError}</p>}{content}{pendingNewCareer !== null && <ConfirmDialog title="新建生涯？" description="新建生涯将清除当前进度，是否继续？" confirmLabel="新建生涯" cancelLabel="取消" tone="danger" onConfirm={() => completeNewCareer(pendingNewCareer)} onCancel={() => setPendingNewCareer(null)} />}</div>;
 }

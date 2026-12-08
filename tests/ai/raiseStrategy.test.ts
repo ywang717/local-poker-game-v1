@@ -8,4 +8,9 @@ describe('V2 raise targets', () => {
     expect(chooseRaiseTarget({ intent: 'THREE_BET', currentBet: 30, position: 'UTG', bigBlind: 10 })).toBe(113);
     expect(chooseRaiseTarget({ intent: 'FOUR_BET', currentBet: 90, bigBlind: 10 })).toBe(216);
   });
+
+  it('accepts a post-flop fraction while clamping to legal bounds', () => {
+    expect(chooseRaiseTarget({ intent: 'VALUE', currentBet: 50, potAmount: 150, bigBlind: 10, targetFraction: 0.66 })).toBe(149);
+    expect(chooseRaiseTarget({ intent: 'VALUE', currentBet: 50, potAmount: 150, bigBlind: 10, targetFraction: 0.66, legalMax: 120 })).toBe(120);
+  });
 });

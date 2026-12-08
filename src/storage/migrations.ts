@@ -3,20 +3,23 @@ import type { CareerState } from '../career/careerState';
 import { createEmptyTournamentStatistics, TOURNAMENT_HISTORY_LIMIT } from '../career/tournamentStatistics';
 import { CURRENT_SAVE_VERSION, type HandSnapshot, type VersionedSave } from '../types/persistence';
 import type { GameState } from '../game/gameState';
-import { getTableLevel, type TableLevelId } from '../career/tableLevels';
+import { levelForBigBlind } from '../career/tableLevels';
 import type { MatchType } from '../match/matchTypes';
 import { personalityForAiIndex } from '../ai/personalities';
 import { selectAiNamesForKey } from '../ai/names';
-import { createHandStatsFact, mergeHandStatsFacts, type HandStatsFact } from '../career/handStats';
+import { createHandStatsFact, mergeHandStatsFactBatch, type HandStatsFact } from '../career/handStats';
 
 function isObject(value: unknown): value is Record<string, any> { return typeof value === 'object' && value !== null; }
-function levelForBigBlind(bigBlind: unknown): TableLevelId {
-  const value = typeof bigBlind === 'number' ? bigBlind : 50;
-  return ([5, 4, 3, 2, 1] as const).find((id) => getTableLevel(id).bigBlind <= value) ?? 1;
+function levelForBigBlindFromSave(bigBlind: unknown): ReturnType<typeof levelForBigBlind> {
+  return levelForBigBlind(typeof bigBlind === 'number' ? bigBlind : 50);
 }
 function normalizeCareer(input: Record<string, any>): CareerState {
   const base = createCareer(typeof input.nickname === 'string' && input.nickname.trim() ? input.nickname : '玩家');
-  const career = { ...base, ...structuredClone(input) } as CareerState;
+  // Clone once and reuse the clone for the large arrays below. Cloning
+  // handHistory/handStats twice made a 10,000-hand save noticeably slower to
+  // open without protecting any additional data.
+  const cloned = structuredClone(input);
+  const career = { ...base, ...cloned } as CareerState;
   career.handStatsVersion = input.handStatsVersion === 1 ? 1 : 0;
   career.careerId = typeof input.careerId === 'string' && input.careerId ? input.careerId : career.createdAt;
   const savedStatistics = isObject(input.statistics) ? input.statistics : {};
@@ -48,8 +51,8 @@ function normalizeCareer(input: Record<string, any>): CareerState {
   };
   career.saveVersion = CURRENT_SAVE_VERSION;
   career.activeTableSessionId = typeof input.activeTableSessionId === 'string' && input.activeTableSessionId ? input.activeTableSessionId : (career.activeTableSessionId ?? null);
-  career.financialTransactions = Array.isArray(input.financialTransactions) ? structuredClone(input.financialTransactions) : [];
-  career.pendingCashBuyIns = Array.isArray(input.pendingCashBuyIns) ? structuredClone(input.pendingCashBuyIns) : [];
+  career.financialTransactions = Array.isArray(cloned.financialTransactions) ? cloned.financialTransactions : [];
+  career.pendingCashBuyIns = Array.isArray(cloned.pendingCashBuyIns) ? cloned.pendingCashBuyIns : [];
   const savedTournament = isObject(input.tournamentStatistics) ? input.tournamentStatistics : {};
   const savedTournamentHands = isObject(savedTournament.byStartingHand) ? savedTournament.byStartingHand : {};
   career.tournamentStatistics = {
@@ -62,15 +65,15 @@ function normalizeCareer(input: Record<string, any>): CareerState {
     trackingStartedAt: typeof savedTournament.trackingStartedAt === 'string' ? savedTournament.trackingStartedAt : '',
     startingHandMigrationVersion: savedTournament.startingHandMigrationVersion === 1 ? 1 : 0,
   };
-  career.tournamentHistory = Array.isArray(input.tournamentHistory) ? structuredClone(input.tournamentHistory).slice(0, TOURNAMENT_HISTORY_LIMIT) : [];
-  career.handHistory = Array.isArray(input.handHistory) ? structuredClone(input.handHistory).map((entry: any) => ({ ...entry, potResults: entry.potResults ?? [] })) : [];
-  const savedHandStats = Array.isArray(input.handStats) ? structuredClone(input.handStats) as HandStatsFact[] : [];
+  career.tournamentHistory = Array.isArray(cloned.tournamentHistory) ? cloned.tournamentHistory.slice(0, TOURNAMENT_HISTORY_LIMIT) : [];
+  career.handHistory = Array.isArray(cloned.handHistory) ? cloned.handHistory.map((entry: any) => ({ ...entry, potResults: entry.potResults ?? [] })) : [];
+  const savedHandStats = Array.isArray(cloned.handStats) ? cloned.handStats as HandStatsFact[] : [];
   career.handStats = savedHandStats.length
     ? savedHandStats.filter((fact) => isObject(fact) && typeof fact.factKey === 'string')
-    : career.handHistory.reduce<HandStatsFact[]>((facts, summary) => {
+    : mergeHandStatsFactBatch([], career.handHistory.flatMap((summary) => {
       const fact = createHandStatsFact(summary, career.careerId ?? career.createdAt);
-      return fact ? mergeHandStatsFacts(facts, fact) : facts;
-    }, []);
+      return fact ? [fact] : [];
+    }));
   career.recordedHandIds = Array.isArray(input.recordedHandIds) ? [...input.recordedHandIds] : [];
   career.recordedTournamentIds = Array.isArray(input.recordedTournamentIds) ? [...input.recordedTournamentIds] : [];
   return career;
@@ -113,7 +116,7 @@ export function migrateHandSnapshot(data: unknown): HandSnapshot {
   if (data.saveVersion !== 1 && data.saveVersion !== CURRENT_SAVE_VERSION) throw new Error(`Unsupported hand snapshot version ${String(data.saveVersion)}`);
   const state = structuredClone(data.state) as GameState & Record<string, any>;
   const mode = state.mode ?? 'STANDARD';
-  const tableLevel = state.tableLevel ?? levelForBigBlind(state.bigBlind);
+  const tableLevel = state.tableLevel ?? levelForBigBlindFromSave(state.bigBlind);
   const sessionId = state.sessionId ?? `legacy-session-${state.handId ?? 'current'}`;
   const matchType: MatchType = state.matchType === 'MINI_TOURNAMENT' ? 'MINI_TOURNAMENT' : 'CASH';
   state.sessionId = sessionId; state.matchType = matchType; state.tableLevel = tableLevel;

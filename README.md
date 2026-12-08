@@ -34,11 +34,14 @@ npm run build
 npm test
 npm run typecheck
 npm run test:simulation
+npm run benchmark:ai
 ```
 
 发布门禁依次运行 `npm ci`、类型检查、默认单元与集成测试、AI、现金买入、锦标赛、小规模 Smoke 和生产构建；任一门禁失败都不会上传 GitHub Pages 构建产物。默认测试排除大型连续模拟和发布 Smoke，Smoke 在发布流程中只运行一次。
 
 `npm run test:simulation` 会运行标准德州与短牌在 2、3、4、5、6、8、9 人桌上的连续牌局压力测试，共 14,000 手，并检查弃牌、下注、All-in、边池、退款和筹码守恒。
+
+`npm run benchmark:ai` 输出可复现的 AI 指标（VPIP、PFR、3-Bet、Fold-to-3-Bet、C-Bet、All-in 等）和 LV5/LV1 交叉对局 BB/100，用于调参与发布前检查，不属于默认单元测试。
 
 当前版本支持 Windows、macOS、iPhone 和 Android 的现代浏览器；Tauri/Electron 外壳不属于本版本发布门槛。
 

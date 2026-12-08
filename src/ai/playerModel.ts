@@ -37,6 +37,16 @@ export type PlayerModel = {
   pfrSeenHands: string[];
 };
 
+/** Retain only the tail of a player's action stream to bound model memory. */
+const RECENT_ACTION_LIMIT = 50;
+
+/** Set-based hand dedupe used while replaying the full saved history. */
+type SeenHandsTracker = {
+  seenHands: Set<string>;
+  vpipSeenHands: Set<string>;
+  pfrSeenHands: Set<string>;
+};
+
 export function createPlayerModel(): PlayerModel {
   return {
     handsObserved: 0,
@@ -61,28 +71,55 @@ export function createPlayerModel(): PlayerModel {
   };
 }
 
-export function recordObservedAction(model: PlayerModel, record: ObservedActionRecord): PlayerModel {
-  const next: PlayerModel = {
-    ...model,
-    recentActions: [...model.recentActions, { ...record }].slice(-50),
-    seenHands: [...model.seenHands],
-    vpipSeenHands: [...model.vpipSeenHands],
-    pfrSeenHands: [...model.pfrSeenHands],
+function trackerFor(model: PlayerModel): SeenHandsTracker {
+  return {
+    seenHands: new Set(model.seenHands),
+    vpipSeenHands: new Set(model.vpipSeenHands),
+    pfrSeenHands: new Set(model.pfrSeenHands),
   };
-  if (record.handId && !next.seenHands.includes(record.handId)) {
-    next.seenHands.push(record.handId);
-    next.handsObserved += 1;
+}
+
+function isAggressiveAction(record: Pick<ActionRecord, 'action' | 'isAggressiveRaise' | 'isAllInCall'>): boolean {
+  return record.isAggressiveRaise
+    ?? (record.action === 'bet-to' || record.action === 'raise-to' || record.action === 'all-in' && !record.isAllInCall);
+}
+
+/**
+ * Apply one observation in place. The mutable path is reserved for history
+ * replay, where `tracker` keeps per-hand dedupe at O(1) instead of scanning
+ * ever-growing arrays for every action of every hand.
+ */
+function applyObservedAction(next: PlayerModel, record: ObservedActionRecord, tracker?: SeenHandsTracker): void {
+  next.recentActions.push({ ...record });
+  if (next.recentActions.length > RECENT_ACTION_LIMIT) {
+    next.recentActions.splice(0, next.recentActions.length - RECENT_ACTION_LIMIT);
+  }
+  if (record.handId) {
+    const alreadySeen = tracker ? tracker.seenHands.has(record.handId) : next.seenHands.includes(record.handId);
+    if (!alreadySeen) {
+      tracker?.seenHands.add(record.handId);
+      next.seenHands.push(record.handId);
+      next.handsObserved += 1;
+    }
   }
   next.totalActions += 1;
   const voluntary = record.voluntary ?? (record.action === 'call' || record.action === 'bet-to' || record.action === 'raise-to' || record.action === 'all-in');
-  if (voluntary && record.handId && !next.vpipSeenHands.includes(record.handId)) {
-    next.vpipSeenHands.push(record.handId);
-    next.vpipHands += 1;
+  if (voluntary && record.handId) {
+    const alreadySeen = tracker ? tracker.vpipSeenHands.has(record.handId) : next.vpipSeenHands.includes(record.handId);
+    if (!alreadySeen) {
+      tracker?.vpipSeenHands.add(record.handId);
+      next.vpipSeenHands.push(record.handId);
+      next.vpipHands += 1;
+    }
   }
-  const raised = record.isAggressiveRaise ?? (record.action === 'bet-to' || record.action === 'raise-to' || record.action === 'all-in' && !record.isAllInCall);
-  if ((record.isPfr ?? raised) && record.street === 'PRE_FLOP' && record.handId && !next.pfrSeenHands.includes(record.handId)) {
-    next.pfrSeenHands.push(record.handId);
-    next.pfrHands += 1;
+  const raised = isAggressiveAction(record);
+  if ((record.isPfr ?? raised) && record.street === 'PRE_FLOP' && record.handId) {
+    const alreadySeen = tracker ? tracker.pfrSeenHands.has(record.handId) : next.pfrSeenHands.includes(record.handId);
+    if (!alreadySeen) {
+      tracker?.pfrSeenHands.add(record.handId);
+      next.pfrSeenHands.push(record.handId);
+      next.pfrHands += 1;
+    }
   }
   if (record.facingBet) {
     next.facedBetCount += 1;
@@ -108,6 +145,17 @@ export function recordObservedAction(model: PlayerModel, record: ObservedActionR
     const previous = next.totalActions - 1;
     next.averageBetFraction = previous > 0 ? (next.averageBetFraction * previous + fraction) / next.totalActions : fraction;
   }
+}
+
+export function recordObservedAction(model: PlayerModel, record: ObservedActionRecord): PlayerModel {
+  const next: PlayerModel = {
+    ...model,
+    recentActions: [...model.recentActions],
+    seenHands: [...model.seenHands],
+    vpipSeenHands: [...model.vpipSeenHands],
+    pfrSeenHands: [...model.pfrSeenHands],
+  };
+  applyObservedAction(next, record);
   return next;
 }
 
@@ -123,14 +171,32 @@ export function modelRates(model: PlayerModel): { vpip: number; pfr: number; thr
   };
 }
 
-/** Build public-action tendencies from saved hand history without reading any hole cards. */
+/**
+ * Build public-action tendencies from saved hand history without reading any
+ * hole cards. History is stored newest-first; replaying it oldest-first keeps
+ * `recentActions` chronological while counts stay order-independent.
+ *
+ * The previous implementation rescanned and copied every seen-hand array for
+ * each action, which made a 10,000-hand career take multiple seconds to
+ * rebuild on every settlement. This pass is O(hands + actions).
+ */
 export function buildPlayerModels(history: readonly HandSummary[]): Readonly<Record<string, PlayerModel>> {
   const models: Record<string, PlayerModel> = {};
-  for (const hand of history) {
-    for (const [index, action] of hand.actionHistory.entries()) {
-      const current = models[action.playerId] ?? createPlayerModel();
-      const priorStreetAggression = hand.actionHistory.slice(0, index).some((previous) => previous.street === action.street && previous.playerId !== action.playerId && (previous.isAggressiveRaise ?? (previous.action === 'bet-to' || previous.action === 'raise-to' || previous.action === 'all-in' && !previous.isAllInCall)));
-      models[action.playerId] = recordObservedAction(current, {
+  const trackers: Record<string, SeenHandsTracker> = {};
+  for (let handIndex = history.length - 1; handIndex >= 0; handIndex -= 1) {
+    const hand = history[handIndex];
+    const aggressivePlayersByStreet = new Map<string, Set<string>>();
+    for (const action of hand.actionHistory) {
+      let model = models[action.playerId];
+      if (!model) {
+        model = createPlayerModel();
+        models[action.playerId] = model;
+        trackers[action.playerId] = trackerFor(model);
+      }
+      const aggressors = aggressivePlayersByStreet.get(action.street);
+      const priorStreetAggression = Boolean(aggressors
+        && aggressors.size > (aggressors.has(action.playerId) ? 1 : 0));
+      applyObservedAction(model, {
         ...action,
         handId: hand.handId,
         // Legacy pre-flop fold records often contain no preceding public
@@ -140,7 +206,11 @@ export function buildPlayerModels(history: readonly HandSummary[]): Readonly<Rec
         // A saved action does not contain enough public history to prove that
         // a raise was a 3-Bet. Only explicit observations may set the flag.
         potAmount: hand.finalPot,
-      });
+      }, trackers[action.playerId]);
+      if (isAggressiveAction(action)) {
+        if (aggressors) aggressors.add(action.playerId);
+        else aggressivePlayersByStreet.set(action.street, new Set([action.playerId]));
+      }
     }
   }
   return models;

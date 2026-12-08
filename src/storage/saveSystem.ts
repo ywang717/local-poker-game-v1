@@ -5,7 +5,7 @@ import { migrateHandSnapshot, migrateSave } from './migrations';
 import { deleteDatabase, readRecord, writeRecords, type StoreName } from './database';
 import { CURRENT_SAVE_VERSION, type HandSnapshot, type LoadResult, type VersionedSave } from '../types/persistence';
 import type { SettingsState } from '../store/settingsStore';
-import { createHandStatsFact, mergeHandStatsFacts } from '../career/handStats';
+import { createHandStatsFact, mergeHandStatsFactBatch } from '../career/handStats';
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -69,10 +69,11 @@ function handStatsFromRecord(raw: unknown, careerId: string): NonNullable<Career
 
 function ensureHandStatsFromHistory(career: CareerState): void {
   if ((career.handStats ?? []).length > 0 || career.handHistory.length === 0) return;
-  career.handStats = career.handHistory.reduce<NonNullable<CareerState['handStats']>>((facts, summary) => {
+  const derived = career.handHistory.flatMap((summary) => {
     const fact = createHandStatsFact(summary, career.careerId ?? career.createdAt);
-    return fact ? mergeHandStatsFacts(facts, fact) : facts;
-  }, []);
+    return fact ? [fact] : [];
+  });
+  career.handStats = mergeHandStatsFactBatch([], derived);
 }
 
 /** Repair only metrics proved by retained public records; preserve older facts. */

@@ -3,19 +3,22 @@ import type { MatchType } from '../match/matchTypes';
 import { getDifficultyProfile, type AIDifficulty } from './difficulty';
 import { getPersonality, type AIPersonality, type PersonalityId } from './personalities';
 import { postflopStrength } from './postflop';
+import { readOpponent, bluffFrequencyMultiplier } from './opponentRead';
+import { buildOpponentRanges } from './rangeEquity';
 import { normalizeHandClass, classifyPreflopSituation, weightedPreflopRange, type PreflopSituation } from './preflopStrategy';
 import type { PublicTableContext } from './publicContext';
 import { modelRates } from './playerModel';
-import { calculatePotOdds, calculateSpr } from './decisionFeatures';
+import { calculatePotOdds, calculateSpr, selectBetFraction } from './decisionFeatures';
 import { chooseRaiseTarget, clampRaiseTarget } from './raiseStrategy';
 import { decideJam } from './jamStrategy';
-import { decidePostflopV2WithIntent } from './postflopStrategyV2';
+import { decidePostflopV2WithIntent, boardFeatures } from './postflopStrategyV2';
 
 export type RandomSource = () => number;
 export type PersonalityChoice = PersonalityId | AIPersonality;
 export type TournamentDecisionContext = { stackBB?: number; effectiveStackBB?: number; blindLevel?: number; handsAtLevel?: number; playersRemaining?: number; pressure?: number; payoutPressure?: number };
 export type DecisionOptions = { matchType?: MatchType; tournament?: TournamentDecisionContext; forcedPersonality?: PersonalityId };
 function random(rng: RandomSource): number { const value = rng(); return Number.isFinite(value) ? Math.max(0, Math.min(0.999999, value)) : 0.5; }
+function explainBound(value: number, low: number, high: number): number { return Math.max(low, Math.min(high, Number.isFinite(value) ? value : 0)); }
 function legal(context: PublicTableContext, kind: LegalAction['kind']): LegalAction | undefined { return context.legalActions.find((action) => action.kind === kind); }
 function fallback(context: PublicTableContext): PlayerAction { if (legal(context, 'check')) return { kind: 'check' }; if (legal(context, 'call')) return { kind: 'call' }; if (legal(context, 'fold')) return { kind: 'fold' }; return { kind: 'all-in' }; }
 function averageOpponentFold(context: PublicTableContext): number {
@@ -40,14 +43,26 @@ function handStrength(context: PublicTableContext): number {
 function isAggressive(kind: PlayerAction['kind']): boolean { return kind === 'bet-to' || kind === 'raise-to' || kind === 'all-in'; }
 function rangeWeight(context: PublicTableContext, difficulty: AIDifficulty, situation: PreflopSituation): number {
   const position = context.self.isButton ? 'BTN' : context.self.isBigBlind ? 'BB' : context.detailedPosition ?? (context.position === 'LATE' ? 'BTN' : context.position === 'EARLY' ? 'UTG' : 'MP');
-  const range = weightedPreflopRange({ mode: context.mode, difficulty, position: position as never, situation });
+  // Range width is a table baseline, not a difficulty knob: a higher level should
+  // make better decisions, not simply play more hands.
+  const range = weightedPreflopRange({ mode: context.mode, difficulty: (context.mode === 'SHORT_DECK' ? 1 : 3) as AIDifficulty, position: position as never, situation });
   const hand = normalizeHandClass(context.self.holeCards, context.mode);
   return range.classes.find((entry) => entry.notation === hand.notation)?.weight ?? 0;
 }
-function raiseAction(context: PublicTableContext, intent: 'OPEN' | 'THREE_BET' | 'FOUR_BET' | 'VALUE' | 'SEMI_BLUFF' | 'BLUFF', position: string): PlayerAction | undefined {
+function raiseAction(context: PublicTableContext, intent: 'OPEN' | 'THREE_BET' | 'FOUR_BET' | 'VALUE' | 'SEMI_BLUFF' | 'BLUFF', position: string, targetFraction?: number): PlayerAction | undefined {
   const action = legal(context, 'raise-to') ?? legal(context, 'bet-to'); if (!action || !('minAmount' in action)) return undefined;
-  const target = chooseRaiseTarget({ intent, bigBlind: context.bigBlind, currentBet: context.currentBet, potAmount: context.potAmount, position, inPosition: context.self.inPosition });
+  const target = chooseRaiseTarget({ intent, bigBlind: context.bigBlind, currentBet: context.currentBet, potAmount: context.potAmount, position, inPosition: context.self.inPosition, targetFraction });
   return { kind: action.kind, amount: clampRaiseTarget(target, action.minAmount, action.maxAmount) };
+}
+function deterministicSpotMix(context: PublicTableContext): number {
+  const value = [...context.self.holeCards, ...context.communityCards].reduce((sum, card, index) => sum + card.rank * (index + 3) + card.suit.charCodeAt(0), 0);
+  return ((value * 2654435761) >>> 0) / 0x1_0000_0000;
+}
+function preflopLastAggressor(context: PublicTableContext) {
+  return [...context.actionHistory].reverse().find((entry) => entry.street === 'PRE_FLOP' && (entry.isAggressiveRaise ?? (isAggressive(entry.action) && !entry.isAllInCall)));
+}
+function streetAggression(context: PublicTableContext) {
+  return context.actionHistory.some((entry) => entry.street === context.street && (entry.isAggressiveRaise ?? (isAggressive(entry.action) && !entry.isAllInCall)));
 }
 function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, personality: AIPersonality, rng: RandomSource, options: DecisionOptions): PlayerAction | undefined {
   const classification = classifyPreflopSituation(context);
@@ -61,6 +76,17 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
   const canCall = Boolean(legal(context, 'call'));
   const canAllIn = Boolean(legal(context, 'all-in'));
   const range = rangeWeight(context, difficulty, situation);
+  const profile = getDifficultyProfile(difficulty);
+  const exploit = profile.exploitWeight;
+  const openerRead = classification.openerId ? readOpponent(context, classification.openerId) : undefined;
+  const threeBetRead = classification.currentAggressorId ? readOpponent(context, classification.currentAggressorId) : undefined;
+  const blindReads = context.opponents
+    .filter((opponent) => opponent.isSmallBlind || opponent.isBigBlind)
+    .map((opponent) => readOpponent(context, opponent.id))
+    .filter((read) => read.handsObserved > 0);
+  const averageBlindVpip = blindReads.length
+    ? blindReads.reduce((sum, read) => sum + read.vpip, 0) / blindReads.length
+    : 0.28;
   const opener = classification.openerId
     ? context.players.find((player) => player.id === classification.openerId)?.detailedPosition ?? 'UTG'
     : 'UTG';
@@ -120,8 +146,10 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
     return undefined;
   }
   if (situation === 'UNOPENED' || situation === 'LIMPED') {
-    const openThreshold = 0.46 + (5 - difficulty) * 0.025 - personality.looseness * 0.2 + pressure;
-    const occasionalOpen = situation === 'UNOPENED' && range >= 0.15 && randomValue < 0.02 * difficulty;
+    // Steal more often when the blinds have shown they over-fold.
+    const stealAdjustment = explainBound(exploit * 0.04 * Math.max(-1, Math.min(1, (0.30 - averageBlindVpip) / 0.15)), -0.05, 0.05);
+    const openThreshold = 0.52 - personality.looseness * 0.2 + pressure - stealAdjustment;
+    const occasionalOpen = situation === 'UNOPENED' && range >= 0.15 && randomValue < 0.02 * (6 - difficulty);
     if (range >= openThreshold || strength >= 0.58 - personality.looseness * 0.2 || (position === 'BTN' || position === 'CO') && strength >= 0.45 || occasionalOpen) {
       const allIn = jam(0.9, 18);
       if (allIn) return allIn;
@@ -138,8 +166,11 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
       : 0;
     const personalityThreeBetNudge = personality.id === 'LOOSE_AGGRESSIVE' ? 0.06 : personality.id === 'TIGHT' ? -0.04 : personality.id === 'CALLING' ? -0.08 : 0;
     const value3BetProbability = Math.max(0, Math.min(0.98, baseValue3BetProbability + personalityThreeBetNudge));
+    const bluff3BetAdjustment = openerRead
+      ? explainBound((openerRead.foldToThreeBet - 0.60) * 0.18 * exploit * openerRead.confidence, -0.04, 0.08)
+      : 0;
     const bluff3BetProbability = suitedWheelA && (position === 'BTN' || position === 'CO')
-      ? Math.max(0, 0.035 + difficulty * 0.012 + personality.bluffFrequency + (openerLate ? 0.025 : 0))
+      ? Math.max(0, 0.035 + personality.bluffFrequency + (openerLate ? 0.025 : 0) + bluff3BetAdjustment)
       : 0;
     const squeezeProbability = squeeze && !premium
       ? Math.max(0, 0.06 + personality.aggression * 0.4 + (highBroadway || mediumPair ? 0.12 : 0))
@@ -155,10 +186,13 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
     // to a silent fold.
     if (premium && canAllIn && !canRaise) return { kind: 'all-in' };
     const headsUpDefense = context.tableSize === 2 && context.self.isBigBlind && opener === 'BTN';
+    const openerCallAdjustment = openerRead
+      ? explainBound(-(openerRead.vpip - 0.28) * 0.5 * exploit * openerRead.confidence, -0.08, 0.08)
+      : 0;
     const callThreshold = 0.28 + openPressure + pressure * 0.5 + (openerEarly ? 0.05 : openerLate ? -0.03 : 0)
       - (headsUpDefense ? 0.1 : 0)
       + (classification.callerCount > 0 ? 0.02 * Math.min(2, classification.callerCount) : 0)
-      - personality.callBias * 0.8;
+      - personality.callBias * 0.8 + openerCallAdjustment;
     if (pressure >= 0.16 && !premium && !highBroadway) return undefined;
     const canFlat = canCall && !trash && (
       highBroadway || broadway || mediumPair || smallPair || connected || suitedWheelA
@@ -170,15 +204,19 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
   }
   if (situation === 'FACING_3BET') {
     const value4Bet = premium && randomValue < 0.94;
-    const bluff4Bet = suitedWheelA && difficulty >= 4 && randomValue < Math.max(0.02, 0.03 + personality.bluffFrequency * 0.5);
+    const bluff4Bet = suitedWheelA && randomValue < Math.max(0, (threeBetRead?.foldToThreeBet ?? 0.6) - 0.62) * 0.4;
     if ((value4Bet || bluff4Bet) && canRaise) {
       const allIn = jam(0.94, 30);
       if (allIn) return allIn;
       return raiseAction(context, 'FOUR_BET', position);
     }
     if ((value4Bet || premium) && canAllIn && !canRaise) return { kind: 'all-in' };
-    const callThreshold = 0.56 + pressure + (personality.id === 'CALLING' ? -0.04 : personality.id === 'TIGHT' ? 0.04 : 0);
-    if (canCall && (premium || highBroadway || (mediumPair && strength >= callThreshold) || (suitedWheelA && strength >= callThreshold))) return { kind: 'call' };
+    const continueAdjustment = threeBetRead
+      ? explainBound(-(threeBetRead.threeBet - 0.08) * 0.8 * exploit * threeBetRead.confidence, -0.10, 0.10)
+      : 0;
+    const callThreshold = 0.52 + pressure + (personality.id === 'CALLING' ? -0.04 : personality.id === 'TIGHT' ? 0.04 : 0) + continueAdjustment;
+    const continueCandidate = premium || highBroadway || mediumPair || broadway || connected || suitedWheelA;
+    if (canCall && continueCandidate && strength >= callThreshold) return { kind: 'call' };
     return undefined;
   }
   if (situation === 'FACING_4BET_PLUS') {
@@ -194,6 +232,29 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
 }
 function postflopAction(context: PublicTableContext, difficulty: AIDifficulty, simulationBudget: number, personality: AIPersonality): PlayerAction | undefined {
   const lastAggressor = [...context.actionHistory].reverse().find((entry) => entry.street === context.street && (entry.isAggressiveRaise ?? (isAggressive(entry.action) && !entry.isAllInCall)));
+  const liveOpponentCount = context.opponents.filter((opponent) => !opponent.folded).length;
+  const preflopAggressor = preflopLastAggressor(context);
+  const heroWasPreflopAggressor = preflopAggressor?.playerId === context.aiPlayerId;
+  const heroActedThisStreet = context.actionHistory.some((entry) => entry.street === context.street && entry.playerId === context.aiPlayerId);
+  const canBet = Boolean(legal(context, 'bet-to'));
+  const position = context.detailedPosition ?? context.position;
+  // A controlled range c-bet on the flop: the pre-flop aggressor bets a small
+  // size on dry boards and checks more often multi-way / on wet boards. This
+  // is separate from the value/bluff branch below so river logic stays intact.
+  if (context.street === 'FLOP' && heroWasPreflopAggressor && context.toCall === 0 && !heroActedThisStreet && canBet && !streetAggression(context)) {
+    const features = boardFeatures(context.communityCards);
+    const dry = !features.monotone && !features.connected && !features.paired;
+    const baseFrequency = 0.75 + (dry ? 0.10 : 0)
+      - Math.max(0, liveOpponentCount - 1) * 0.07
+      + (averageOpponentFold(context) - 0.45) * 0.35;
+    const cbetFrequency = Math.max(0.15, Math.min(0.78, baseFrequency * bluffFrequencyMultiplier(context)));
+    if (deterministicSpotMix(context) < cbetFrequency) {
+      const strengthResult = postflopStrength(context.self.holeCards, context.communityCards, context.mode);
+      const intent = strengthResult.strength >= 0.55 ? 'VALUE' : strengthResult.drawPotential >= 0.18 ? 'SEMI_BLUFF' : 'BLUFF';
+      const action = raiseAction(context, intent, position, dry ? 0.33 : 0.66);
+      if (action) return action;
+    }
+  }
   const aggressor = lastAggressor ? context.opponents.find((opponent) => opponent.id === lastAggressor.playerId) : undefined;
   const effectiveStackBeforeAction = aggressor
     ? Math.min(context.self.stack, aggressor.stack + aggressor.streetContribution)
@@ -204,6 +265,12 @@ function postflopAction(context: PublicTableContext, difficulty: AIDifficulty, s
   const riverAggressiveActionCount = context.street === 'RIVER'
     ? context.actionHistory.filter((entry) => entry.street === 'RIVER' && (entry.isAggressiveRaise ?? (isAggressive(entry.action) && !entry.isAllInCall))).length
     : undefined;
+  const allOpponentRanges = difficulty >= 3 ? buildOpponentRanges(context) : undefined;
+  // `boundedPublicEquity` samples only live opponents, so drop folded seats
+  // before indexing into the per-opponent range array.
+  const liveOpponentRanges = allOpponentRanges
+    ? allOpponentRanges.filter((_range, index) => !context.opponents[index]?.folded)
+    : undefined;
   const decision = decidePostflopV2WithIntent({
     holeCards: context.self.holeCards, board: context.communityCards, mode: context.mode,
     potAmount: context.potAmount, toCall: context.toCall, effectiveStack: effectiveStackBeforeAction,
@@ -213,8 +280,24 @@ function postflopAction(context: PublicTableContext, difficulty: AIDifficulty, s
     priorAggressor: lastAggressor?.playerId === context.aiPlayerId ? 'SELF' : 'OPPONENT',
     opponentCount: context.opponents.filter((opponent) => !opponent.folded).length,
     legalActions: context.legalActions.map((entry) => entry.kind),
+    opponentRanges: liveOpponentRanges,
   });
-  if (decision.action === 'CHECK' && legal(context, 'check')) return { kind: 'check' }; if (decision.action === 'CALL' && legal(context, 'call')) return { kind: 'call' }; if (decision.action === 'FOLD' && legal(context, 'fold')) return { kind: 'fold' }; if (decision.action === 'ALL_IN' && legal(context, 'all-in')) return { kind: 'all-in' }; if (decision.action === 'BET' || decision.action === 'RAISE') return raiseAction(context, decision.intent === 'NONE' ? 'VALUE' : decision.intent, context.detailedPosition ?? context.position); return undefined;
+  if (decision.action === 'CHECK' && legal(context, 'check')) return { kind: 'check' }; if (decision.action === 'CALL' && legal(context, 'call')) return { kind: 'call' }; if (decision.action === 'FOLD' && legal(context, 'fold')) return { kind: 'fold' }; if (decision.action === 'ALL_IN' && legal(context, 'all-in')) return { kind: 'all-in' };
+  if (decision.action === 'BET' || decision.action === 'RAISE') {
+    const strengthResult = postflopStrength(context.self.holeCards, context.communityCards, context.mode);
+    const features = boardFeatures(context.communityCards);
+    const texture = features.monotone ? 'MONOTONE' : features.paired ? 'PAIRED' : features.connected ? 'CONNECTED' : features.highCardHeavy ? 'DRY' : 'WET';
+    const fraction = selectBetFraction({
+      street: context.street as 'FLOP' | 'TURN' | 'RIVER',
+      strength: strengthResult.strength,
+      drawPotential: strengthResult.drawPotential,
+      spr: calculateSpr(context.self.stack, context.potAmount),
+      intent: decision.intent === 'NONE' ? 'VALUE' : decision.intent,
+      texture,
+    });
+    return raiseAction(context, decision.intent === 'NONE' ? 'VALUE' : decision.intent, position, fraction);
+  }
+  return undefined;
 }
 export function chooseAction(context: PublicTableContext, difficulty: AIDifficulty, personality: PersonalityChoice, rng: RandomSource, options: DecisionOptions = {}): PlayerAction {
   if (context.actingSeat !== context.aiSeat) return fallback(context); const profile = getDifficultyProfile(difficulty); const character = getPersonality(options.forcedPersonality ?? personality);

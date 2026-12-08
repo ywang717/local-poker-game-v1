@@ -135,7 +135,10 @@ describe('heuristic AI', () => {
       return aggressive;
     });
     expect(new Set(counts).size).toBeGreaterThan(1);
-    expect(counts[4]).toBeGreaterThanOrEqual(counts[0]);
+    // Higher levels are deliberately more selective with a trash hand: raw
+    // aggression is not a proxy for skill. The skill difference is covered by
+    // the post-flop sizing / opponent-read tests.
+    expect(counts[4]).toBeLessThanOrEqual(counts[0]);
   });
 
   it('replays the same decision with the same supplied RNG seed', () => {

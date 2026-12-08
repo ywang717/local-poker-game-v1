@@ -1,0 +1,119 @@
+# 界面与 AI 智能优化报告
+
+日期：2026-12-08
+工作树：`/Users/ASUS/Projects/local-poker-game-optimized`（分支 `optimize/perf-a11y`）
+基线：`eea07cd`（最新主分支内容）
+
+## 1. 界面
+
+### 1.1 牌桌
+
+- 游戏页从「白色 3 列座位面板」升级为深绿毡面牌桌：环形座位、中央公共牌、底池筹码堆、内描边与柔和阴影；首页/生涯/统计继续使用原白底蓝调。
+- 新增 `seatLayout` 纯函数：真人固定在底部，其余座位按椭圆均匀分布，2/3/5/6/8/9 人均适用。
+- 座位卡片显示头像、姓名、筹码 + BB、位置（BTN/CO/UTG/SB/BB）、D/SB/BB 徽标、当前行动/全下/弃牌状态、最近行动和底牌。
+- 已弃牌座位保留在桌面并灰显，不再瞬间消失导致布局跳动。
+- 摊牌/结算时按 `pots.awards` 高亮获胜座位、最佳五张和派奖金额；底池与边池改为筹码堆 + 数字。
+- 手机：
+  - 公共牌/底池置顶，真人座位紧随其后，对手两列紧凑排列；
+  - 对手隐藏暗牌、压缩筹码信息，已弃牌灰显；
+  - 操作栏 sticky，390×844 首屏同时可见公共牌、自己、操作栏；
+  - 横屏 3 列紧凑布局。
+- 动效：发牌/翻牌、行动徽标、获胜 glow、行动脉冲；NORMAL/FAST/INSTANT 三档，`prefers-reduced-motion` 全关。
+
+### 1.2 操作栏
+
+- 显示底池赔率、有效筹码 BB、跟注金额；非自己回合显示“等待 X 行动”。
+- 跟注按钮显示金额（可访问名仍为“跟注”），加注按钮显示“加注到 X”（可访问名仍为“加注”）。
+- 数字输入 + 范围滑块 + 1/3、1/2、2/3、1 倍底池快捷下注，双向同步并 clamp。
+- 全下改为 `ConfirmDialog`（Escape/焦点陷阱/焦点恢复），不再使用 `window.confirm`。
+- 快捷键：F 弃牌、C 过牌/跟注、R 加注、A 全下；输入框聚焦时不触发。
+- 新建生涯的重置确认也迁移到同一个可访问对话框。
+
+### 1.3 可访问性
+
+- 座位 `aria-label` 包含姓名/筹码/状态/位置；轮到自己时通过 `aria-live="polite"` 播报。
+- 全站 `:focus-visible`、44px 触控目标、按钮 hover/active 状态；弹窗焦点管理沿用并扩展到确认框。
+
+## 2. AI 智能
+
+### 2.1 对手画像
+
+- 新增 `src/ai/opponentRead.ts`：从公开行动历史生成 VPIP/PFR/3-Bet/Fold-to-3-Bet/Fold-to-Bet。
+- 使用 20 手先验的收缩估计，避免两三手样本被当成固定风格；置信度低于 0.25 时不启用针对性调整。
+- 低难度（LV1–2）不读取对手模型，保留新手可战胜性；LV3+ 逐步启用。
+
+### 2.2 翻前
+
+- 偷盲参考盲注位的 VPIP；面对紧盲注更积极，面对高 3-Bet 对手更谨慎。
+- 面对开池按对手 VPIP 调整跟注阈值：松开池者放宽，紧开池者收紧。
+- 3-Bet 诈唬参考对手 Fold-to-3-Bet；面对高 3-Bet 对手时用更多中小对子/同花连牌继续。
+- 范围宽度与难度解耦：高难度通过更好的决策而非单纯玩更多牌来体现强度。
+
+### 2.3 翻后
+
+- 新增翻牌 c-bet 分支：自己是翻前最后加注者、面对过牌时，按牌面干燥度、对手数量、对手 Fold-to-Bet 和难度决定是否小尺度范围下注。
+- 启用 `selectBetFraction`：干燥翻牌 33%、湿润/连通牌面 75%、河牌价值 75–100%、诈唬 33–50%；`chooseRaiseTarget` 支持 `targetFraction`。
+- 翻后决策加入难度技能项：高难度更愿意薄价值下注、河牌更愿意放弃边缘跟注；低难度更接近简单启发式。
+- 对手高跟注率时抑制诈唬，高弃牌率时提高诈唬；对跟注站偏价值下注。
+
+### 2.4 范围化胜率
+
+- 新增 `src/ai/rangeEquity.ts`：按位置/翻前动作/对手画像生成 169/81 起手牌类权重。
+- `boundedPublicEquity` 支持按范围做类优先、组合数加权的采样；无范围/牌冲突/异常时回退均匀采样，绝不阻塞决策。
+- 范围只来自公开行动、位置和统计，不读取对手底牌或未来牌。
+
+### 2.5 难度曲线
+
+- 新增 `exploitWeight`：LV1–2 为 0，LV3 0.35，LV4 0.6，LV5 0.9。
+- 高难度不再单纯提高松凶程度；LV5 在无对手数据时保持纪律，在有数据时利用对手漏洞。
+
+## 3. 量化结果
+
+基准命令：`npm run benchmark:ai -- --hands 2000 --pairs 5000`
+（6 人桌；标准/短牌各 2,000 手/难度；交叉对局使用同一副牌、LV5/LV1 座位互换的配对样本）
+
+| 指标 | 优化前 | 优化后 |
+| --- | ---: | ---: |
+| 标准 LV3 Fold-to-3-Bet | 90.4% | 72.1% |
+| 标准 LV5 Fold-to-3-Bet | 92.2% | 70.4% |
+| 标准 LV3 C-Bet | 38.0% | 46.7% |
+| 标准 LV5 C-Bet | 31.9% | 45.5% |
+| 标准 LV5 VPIP | 33.3% | 28.6% |
+| 短牌 LV5 VPIP | 45.7% | 39.7% |
+| 短牌 LV5 Fold-to-3-Bet | 86.8% | 52.3% |
+| 短牌 LV5 C-Bet | 25.4% | 41.3% |
+| LV5 vs LV1 交叉对局（早期基线无对手模型 / 当前生产路径含模型） | -16.8 BB/100 | **+10.06 BB/100** |
+| 非法行动/死锁/负筹码/未领取底池/筹码守恒错误 | 0 | 0 |
+
+> 交叉对局使用 5,000 对配对样本（每对 6 人桌，等级按 3 个座位互换），
+> 统计的是每个玩家位的 BB/100。早期基线未注入 `opponentModels`，当前生产路径会注入公开行动模型；
+> 因此该行同时反映了策略和对手利用能力的提升，不是严格的单变量实验，也不构成对真人盈利能力的保证。
+
+## 4. 验证
+
+- `npm test`：**83 个测试文件、529 个测试全部通过**。
+  - 新增 `tests/ai/opponentRead.test.ts`、`tests/ai/rangeEquity.test.ts`、`tests/ai/decisionQuality.test.ts`、`tests/ui/pokerTableLayout.test.tsx`。
+  - 更新 `tests/ui/renderSmoke.test.tsx`、`tests/ui/responsiveLayout.test.ts`、`tests/ui/actionPanel.test.tsx`、`tests/ai/aiEngine.test.ts`、`tests/ai/decisionFeatures.test.ts`、`tests/ai/raiseStrategy.test.ts`。
+- `npm run typecheck`、`npm run build` 通过。
+- 生产包：369.0 KB（gzip 111.8 KB），比基线增加约 16.5 KB / 5.1 KB gzip；无新增依赖。
+- Playwright 实测：1440×900、1024×768、390×844、844×390 无横向溢出/座位重叠；390×844 首屏可见公共牌、自己、操作栏；完整打完一手→结算→继续下一手→离桌返回生涯无 console 错误。
+
+## 5. 主要文件
+
+界面：
+- `src/components/PokerTable/{PokerTable.tsx,PlayerSeat.tsx,seatLayout.ts}`
+- `src/components/{ChipStack,ConfirmDialog}/`
+- `src/components/{ActionPanel,PlayingCard,CommunityCards,PotDisplay}/`
+- `src/pages/Game/GamePage.tsx`、`src/App.tsx`、`src/styles/theme.css`
+
+AI：
+- `src/ai/{opponentRead.ts,rangeEquity.ts,difficulty.ts,aiEngine.ts,postflopStrategyV2.ts,decisionFeatures.ts,raiseStrategy.ts}`
+- `src/simulation/runSimulation.ts`（可选 `difficultyForSeat`）
+- `scripts/aiQuality.ts` + `npm run benchmark:ai`
+
+## 6. 已知取舍/后续
+
+- 手机活跃手牌时采用固定视口 + 内部滚动的牌桌；上一手回顾在结算态展开，保证首屏操作优先。
+- 窄高窗口（约 900×650）固定操作栏可能轻微遮挡最下方座位；需求列出的 1440/1024/390/844 尺寸已实测无遮挡。
+- 锦标赛共享同一套 AI 改进；本轮未重做 ICM/奖金结构。
+- 若后续增加四人以上“牌桌主题”或四色牌，可在现有 CSS 令牌上扩展，无需改引擎。

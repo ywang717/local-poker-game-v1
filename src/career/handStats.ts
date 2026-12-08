@@ -265,3 +265,24 @@ export function mergeHandStatsFacts(facts: readonly HandStatsFact[], next: HandS
   if (index < 0) return [...facts, next];
   const copy = [...facts]; copy[index] = next; return copy;
 }
+
+/**
+ * Merge many facts in one pass. Rebuilding a long history used to call
+ * `mergeHandStatsFacts` per hand, which is O(n^2); a Map keeps legacy
+ * migrations linear in the number of retained hands.
+ */
+export function mergeHandStatsFactBatch(facts: readonly HandStatsFact[], incoming: readonly HandStatsFact[]): HandStatsFact[] {
+  if (incoming.length === 0) return [...facts];
+  const merged = [...facts];
+  const positions = new Map(merged.map((fact, index) => [fact.factKey, index]));
+  for (const fact of incoming) {
+    const index = positions.get(fact.factKey);
+    if (index === undefined) {
+      positions.set(fact.factKey, merged.length);
+      merged.push(fact);
+    } else {
+      merged[index] = fact;
+    }
+  }
+  return merged;
+}

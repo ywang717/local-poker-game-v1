@@ -14,6 +14,8 @@ export type RaiseTargetInput = {
   inPosition?: boolean;
   legalMin?: number;
   legalMax?: number;
+  /** Optional post-flop bet/raise size as a fraction of the current pot. */
+  targetFraction?: number;
 };
 
 function finite(value: unknown, fallback: number): number {
@@ -40,8 +42,12 @@ export function chooseRaiseTarget(input: RaiseTargetInput): number {
   const currentBet = Math.max(0, finite(input.currentBet, 0));
   const priorRaiseTo = Math.max(currentBet, finite(input.priorRaiseTo, currentBet));
   const intent = intentOf(input);
+  const pot = Math.max(bigBlind, finite(input.potAmount, bigBlind));
+  const requestedFraction = finite(input.targetFraction, Number.NaN);
   let target: number;
-  if (intent === 'OPEN' || intent === 'UNOPENED' || intent === 'LIMPED') {
+  if (Number.isFinite(requestedFraction) && requestedFraction > 0) {
+    target = Math.round(currentBet + pot * Math.min(2, requestedFraction));
+  } else if (intent === 'OPEN' || intent === 'UNOPENED' || intent === 'LIMPED') {
     target = Math.round(bigBlind * 2.5);
   } else if (intent === 'THREE_BET' || intent === 'FACING_OPEN' || intent === '3BET') {
     const multiplier = isInPosition(input) ? 3 : 3.75;
@@ -49,7 +55,6 @@ export function chooseRaiseTarget(input: RaiseTargetInput): number {
   } else if (intent === 'FOUR_BET' || intent === 'FACING_3BET' || intent === '4BET') {
     target = Math.round(Math.max(priorRaiseTo, currentBet, bigBlind) * 2.4);
   } else {
-    const pot = Math.max(bigBlind, finite(input.potAmount, bigBlind));
     const fraction = intent === 'BLUFF' ? 0.5 : intent === 'SEMI_BLUFF' ? 0.66 : 0.75;
     target = Math.round(currentBet + pot * fraction);
   }

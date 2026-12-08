@@ -4,7 +4,7 @@ import { blindSeats, blindSeatsForPlayers, getActionOrder, getActionOrderForPlay
 import type { GameMode } from './rules';
 import type { GameState, TableConfig, TransitionResult } from './gameState';
 import { createMatchSession } from '../match/session';
-import { getTableLevel, type TableLevelId } from '../career/tableLevels';
+import { getTableLevel, levelForBigBlind } from '../career/tableLevels';
 import { personalityForAiIndex } from '../ai/personalities';
 
 let fallbackHandIdSequence = 0;
@@ -17,11 +17,6 @@ function handIdFor(state: GameState): string {
 
 function assertPositiveInteger(value: number, label: string): void {
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${label} must be a positive integer`);
-}
-
-function levelForBigBlind(bigBlind: number): TableLevelId {
-  const level = [...[1, 2, 3, 4, 5] as const].reverse().find((id) => getTableLevel(id).bigBlind <= bigBlind);
-  return level ?? 1;
 }
 
 export function createTable(config: TableConfig): GameState {

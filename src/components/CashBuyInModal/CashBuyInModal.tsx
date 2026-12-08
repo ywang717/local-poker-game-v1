@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { getCashBuyInOptions } from '../../career/cashBuyInService';
 import { getTableLevel, type TableLevel, type TableLevelId } from '../../career/tableLevels';
+import { useDialogFocus } from '../useDialogFocus';
 import './CashBuyInModal.css';
 
 export type CashBuyInModalProps = {
@@ -15,6 +16,8 @@ export type CashBuyInModalProps = {
 
 export function CashBuyInModal({ level, tableStack, currentFunds, pending, onConfirm, onClose, onCancelPending }: CashBuyInModalProps) {
   const tableLevel = typeof level === 'number' ? getTableLevel(level) : level;
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(dialogRef, onClose);
   const [customTarget, setCustomTarget] = useState('');
   const [selectedTarget, setSelectedTarget] = useState<number | null>(null);
   const options = useMemo(() => getCashBuyInOptions(tableLevel.id, tableStack, currentFunds), [currentFunds, tableLevel.id, tableStack]);
@@ -30,7 +33,7 @@ export function CashBuyInModal({ level, tableStack, currentFunds, pending, onCon
   const targetLabel = target === null ? '' : target.toLocaleString('zh-CN');
 
   return <div className="modal-backdrop" role="presentation">
-    <section className="cash-buy-in-modal" role="dialog" aria-modal="true" aria-labelledby="cash-buy-in-title">
+    <section ref={dialogRef} className="cash-buy-in-modal" role="dialog" aria-modal="true" aria-labelledby="cash-buy-in-title">
       <div>
         <p className="eyebrow">现金桌买入</p>
         <h3 id="cash-buy-in-title">补充桌上筹码</h3>

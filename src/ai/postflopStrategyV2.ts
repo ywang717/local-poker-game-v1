@@ -8,6 +8,7 @@ import type { AIDifficulty } from './difficulty';
 import { getPersonality, type AIPersonality, type PersonalityId } from './personalities';
 import { classifyRiverHand } from './riverHandQuality';
 import type { RiverHandQuality } from './riverHandQuality';
+import { drawWeightedHoleCards, type OpponentRange } from './rangeEquity';
 
 export { classifyRiverHand } from './riverHandQuality';
 export type { RiverHandQuality } from './riverHandQuality';
@@ -38,6 +39,8 @@ export type PostflopDecisionInput = {
   riverAggressorPosition?: string;
   /** Needed to distinguish an all-in call from an all-in raise. */
   selfStack?: number;
+  /** Public-action-derived opponent ranges for the equity sampler. */
+  opponentRanges?: readonly (OpponentRange | undefined)[];
   /** Personality is a bounded decision preference, never a math/equity input. */
   personality?: PersonalityId | AIPersonality;
 };
@@ -113,7 +116,16 @@ export function boundedPublicEquity(input: PostflopDecisionInput, budget: number
     };
     const opponents: Card[][] = [];
     for (let opponentIndex = 0; opponentIndex < opponentCount; opponentIndex += 1) {
-      opponents.push([take(1 + opponentIndex * 2), take(2 + opponentIndex * 2)]);
+      const range = input.opponentRanges?.[opponentIndex];
+      if (range) {
+        const nextRandom = () => {
+          seed = (Math.imul(seed ^ (opponentIndex + 1), 1664525) + 1013904223) >>> 0;
+          return seed / 0x1_0000_0000;
+        };
+        opponents.push(drawWeightedHoleCards(cards, range, input.mode, nextRandom));
+      } else {
+        opponents.push([take(1 + opponentIndex * 2), take(2 + opponentIndex * 2)]);
+      }
     }
     const runout = [...input.board];
     while (runout.length < 5 && cards.length > 0) runout.push(take(runout.length + 3));
@@ -227,9 +239,10 @@ export function decidePostflopV2WithIntent(input: PostflopDecisionInput): Postfl
   const strength = Math.max(0, Math.min(1, (analysis.simulationBudget > 0 ? analysis.estimatedEquity : analysis.strength) + analysis.drawPotential * 0.35 + textureAdjustment));
   const can = (kind: string, fallback: boolean | undefined): boolean => input.legalActions ? input.legalActions.includes(kind) : fallback !== false;
   const canCheck = can('check', input.canCheck); const canCall = can('call', input.canCall); const canBet = can('bet-to', input.canBet); const canRaise = can('raise-to', input.canRaise); const canAllIn = can('all-in', input.canAllIn);
-  const betThreshold = Math.max(0.68, 0.78 - personality.aggression * 0.08);
+  const skill = Math.max(-1, Math.min(1, ((input.difficulty ?? 3) - 3) / 2));
+  const betThreshold = Math.max(0.66, 0.78 - personality.aggression * 0.08 - skill * 0.035);
   const jamThreshold = Math.max(0.82, 0.86 - personality.aggression * 0.04);
-  const foldCutoff = Math.max(0.22, analysis.potOdds - 0.08 - personality.callBias * 0.45);
+  const foldCutoff = Math.max(0.2, analysis.potOdds - 0.08 - personality.callBias * 0.45 + skill * 0.025);
   const callStrength = strength + personality.callBias * 0.5;
   const mix = deterministicMix(input);
   const strongValue = analysis.strength >= 0.7 && (['THREE_OF_A_KIND', 'STRAIGHT', 'FLUSH', 'FULL_HOUSE', 'FOUR_OF_A_KIND', 'STRAIGHT_FLUSH', 'ROYAL_FLUSH'].includes(analysis.madeCategory ?? '') || analysis.madeCategory === 'TWO_PAIR' && strength >= 0.76);
@@ -241,10 +254,10 @@ export function decidePostflopV2WithIntent(input: PostflopDecisionInput): Postfl
   if (input.toCall > 0 && strength < foldCutoff && !draw) return { action: can('fold', true) ? 'FOLD' : (canCheck ? 'CHECK' : 'CALL'), intent: 'NONE' };
   const headsUp = analysis.opponentCount <= 1;
   if (input.toCall > 0 && canRaise && strongValue) {
-    const raiseChance = Math.max(0.24, Math.min(0.8, 0.38 + personality.aggression * 0.9 + (analysis.spr <= 3 ? 0.12 : 0) - (analysis.opponentCount - 1) * 0.08));
+    const raiseChance = Math.max(0.24, Math.min(0.85, 0.38 + personality.aggression * 0.9 + (analysis.spr <= 3 ? 0.12 : 0) - (analysis.opponentCount - 1) * 0.08 + skill * 0.06));
     if (mix < raiseChance) return { action: 'RAISE', intent: 'VALUE' };
   }
-  if (input.toCall > 0 && canRaise && draw && (input.difficulty ?? 1) >= 3) {
+  if (input.toCall > 0 && canRaise && draw && (input.difficulty ?? 1) >= 3 && (input.opponentFoldRate ?? 0.25) >= 0.38) {
     const semiBluffChance = Math.max(0.04, 0.12 + personality.bluffFrequency + personality.aggression * 0.4);
     if (mix < semiBluffChance) return { action: 'RAISE', intent: 'SEMI_BLUFF' };
   }

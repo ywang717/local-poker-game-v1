@@ -19,6 +19,8 @@ const MAX_ACTIONS_PER_HAND = 1_000;
 export type SimulationOptions = {
   mode: GameMode; hands: number; seed: number; tableSize: TableSize;
   difficulty?: AIDifficulty;
+  /** Optional per-seat level used by cross-play benchmarks. */
+  difficultyForSeat?: (seat: number) => AIDifficulty;
   /** Optional independent streams for card dealing and AI decisions. */
   dealSeed?: number;
   decisionSeed?: number;
@@ -105,7 +107,7 @@ export function runContinuousTableSimulation(options: SimulationOptions): Simula
       const actor = state.players.find((player) => player.seat === state.actingSeat);
       if (!actor) { report.illegalActions += 1; throw new Error(`Missing acting player at ${state.handId}`); }
       const context = toPublicContext(state, actor.id);
-      const action = chooseAction(context, options.difficulty ?? 3, actor.personalityId ?? PERSONALITIES.BALANCED, decisionRng);
+      const action = chooseAction(context, options.difficultyForSeat?.(actor.seat) ?? options.difficulty ?? 3, actor.personalityId ?? PERSONALITIES.BALANCED, decisionRng);
       options.onAction?.(context, action);
       const transition = applyAction(state, { playerId: actor.id, action });
       if (!transition.ok) { report.illegalActions += 1; throw new Error(`Illegal action at ${state.handId}: ${transition.error.message}`); }

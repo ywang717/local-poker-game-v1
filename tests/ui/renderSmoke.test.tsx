@@ -67,6 +67,32 @@ describe('Chinese white minimal UI', () => {
     expect(html).toContain('本轮下注 10');
     for (const label of ['弃牌', '过牌', '跟注', '加注', '全下']) expect(html).toContain(label);
     expect(html).toMatch(/disabled="">加注/);
+    expect(html).toContain('data-motion="NORMAL"');
+    expect(html).toContain('player-seat--human');
+    expect(html).toContain('aria-label="玩家，筹码 95，轮到你行动，本轮下注 5，位置 BTN"');
+    expect(html).toContain('data-seats="2"');
+  });
+
+  it('summarises pot odds, effective stack and the acting player in the action bar', () => {
+    const table = createTable({
+      mode: 'STANDARD',
+      tableSize: 2,
+      smallBlind: 5,
+      bigBlind: 10,
+      dealerSeat: 0,
+      players: [{ id: 'human', name: '玩家', seat: 0, stack: 100, isHuman: true }, { id: 'ai', name: 'AI', seat: 1, stack: 100 }],
+    });
+    const started = startHand(table, createDeck('STANDARD'));
+    const acting = renderToStaticMarkup(<App initialCareer={createCareer('玩家')} initialView="GAME" initialGame={started} />);
+    expect(acting).toContain('aria-label="行动摘要"');
+    expect(acting).toContain('底池赔率');
+    expect(acting).toContain('25%');
+    expect(acting).toContain('有效筹码');
+    expect(acting).toContain('<strong>10</strong> BB');
+    expect(acting).toContain('轮到你行动');
+    expect(acting).toContain('aria-live="polite"');
+    const waiting = renderToStaticMarkup(<App initialCareer={createCareer('玩家')} initialView="GAME" initialGame={{ ...started, actingSeat: 1 }} />);
+    expect(waiting).toContain('等待 AI 行动');
   });
 
   it('makes the latest AI action visible on its seat', () => {
@@ -95,7 +121,7 @@ describe('Chinese white minimal UI', () => {
     expect(html).toContain('思考中');
   });
 
-  it('keeps live players and community cards together while hiding folded seats', () => {
+  it('keeps folded seats on the table but greys them out', () => {
     const table = createTable({
       mode: 'STANDARD', tableSize: 3, smallBlind: 5, bigBlind: 10, dealerSeat: 0,
       players: [
@@ -108,7 +134,10 @@ describe('Chinese white minimal UI', () => {
     const state = { ...started, players: started.players.map((player) => player.id === 'folded' ? { ...player, folded: true, status: 'FOLDED' as const } : player) };
     const html = renderToStaticMarkup(<PokerTable game={state} />);
     expect(html).toContain('仍在牌局的杰克');
-    expect(html).not.toContain('已弃牌的凯文');
+    expect(html).toContain('已弃牌的凯文');
+    expect(html).toContain('player-seat--folded');
+    expect(html).toContain('已弃牌');
+    expect(html.match(/class="player-seat/g)).toHaveLength(3);
     expect(html).toContain('class="table-center"');
     expect(html).toContain('aria-label="公共牌"');
   });

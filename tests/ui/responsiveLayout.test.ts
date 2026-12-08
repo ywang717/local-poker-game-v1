@@ -3,6 +3,23 @@ import { describe, expect, it } from 'vitest';
 
 const css = readFileSync(new URL('../../src/styles/theme.css', import.meta.url), 'utf8');
 
+/** Slice the media block that contains a marker, without tripping on nested braces. */
+function mediaBlockContaining(marker: string, media: string): string {
+  const markerIndex = css.lastIndexOf(marker);
+  if (markerIndex < 0) return '';
+  const start = css.lastIndexOf(media, markerIndex);
+  if (start < 0) return '';
+  const candidates = [css.indexOf('\n@media', start + 1), css.indexOf('\n@keyframes', start + 1)]
+    .filter((index) => index > start);
+  return css.slice(start, Math.min(...candidates));
+}
+
+const phoneRules = mediaBlockContaining('.player-seat--human { grid-column: 1 / -1', '@media (max-width: 767px)');
+const landscapeRules = mediaBlockContaining('.seat-grid { position: static; display: grid; grid-template-columns: repeat(3', '@media (orientation: landscape) and (max-height: 600px)');
+const activePhoneRules = mediaBlockContaining('.game-page--active { height: calc(100dvh - 60px)', '@media (max-width: 767px)');
+const activeLandscapeRules = mediaBlockContaining('.game-page--active { height: calc(100dvh - 52px)', '@media (orientation: landscape) and (max-height: 600px)');
+const reducedMotionIndex = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
+
 describe('responsive layout contract', () => {
   it('allows the document to shrink below the desktop layout width', () => {
     expect(css).not.toContain('body { margin: 0; min-width: 1280px;');
@@ -16,15 +33,67 @@ describe('responsive layout contract', () => {
     expect(css).toContain('env(safe-area-inset-bottom)');
   });
 
+  it('makes the active-hand page tall enough for board, seat and sticky controls on the first screen', () => {
+    expect(activePhoneRules).toContain('height: calc(100dvh - 60px)');
+    expect(activePhoneRules).toMatch(/\.poker-table\s*\{[^}]*overflow-y:\s*auto/);
+    expect(activePhoneRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+    expect(activeLandscapeRules).toContain('height: calc(100dvh - 52px)');
+    expect(activeLandscapeRules).toMatch(/\.poker-table\s*\{[^}]*overflow-y:\s*auto/);
+    expect(activeLandscapeRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+  });
+
   it('keeps quick bet controls large enough to tap', () => {
     expect(css).toMatch(/\.quick-bet\s*\{[^}]*min-height:\s*44px/);
     expect(css).not.toContain('.quick-bet { min-height: 36px');
   });
 
-  it('keeps mobile seats in one column with the action bar in page flow', () => {
-    const mobileRules = css.match(/@media \(max-width: 767px\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
-    expect(mobileRules).toMatch(/\.seat-grid\s*\{[^}]*grid-template-columns:\s*1fr/);
-    expect(mobileRules).toMatch(/\.table-center\s*\{[^}]*min-height:\s*120px/);
-    expect(mobileRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+  it('gives the phone a two-column opponent grid with a full-width human seat', () => {
+    expect(phoneRules).toMatch(/\.seat-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+    expect(phoneRules).toMatch(/\.player-seat--human\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+  });
+
+  it('puts the board above the seats on phones and keeps the action bar sticky', () => {
+    expect(phoneRules).toMatch(/\.table-center\s*\{[^}]*order:\s*-1/);
+    expect(phoneRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+    expect(phoneRules).toContain('env(safe-area-inset-bottom)');
+  });
+
+  it('uses three compact seat columns and a top board in short landscape', () => {
+    expect(landscapeRules).toMatch(/\.seat-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3/);
+    expect(landscapeRules).toMatch(/\.table-center\s*\{[^}]*order:\s*-1/);
+    expect(landscapeRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+  });
+
+  it('sizes the desktop felt at 620px with roughly 160px seats', () => {
+    expect(css).toMatch(/@media \(min-width: 1100px\) \{[\s\S]*?\.poker-table\s*\{[^}]*min-height:\s*620px/);
+    expect(css).toMatch(/@media \(min-width: 1100px\) \{[\s\S]*?\.player-seat\s*\{[^}]*width:\s*160px/);
+    expect(css).toMatch(/@media \(min-width: 900px\) and \(max-width: 1099px\)/);
+  });
+});
+
+describe('game table visual system', () => {
+  it('defines felt, seat, gold and blue design tokens', () => {
+    for (const token of ['--felt-deep', '--felt-mid', '--seat-surface', '--color-gold', '--color-blue', '--motion-deal', '--motion-flip', '--motion-glow']) {
+      expect(css).toContain(`${token}:`);
+    }
+    expect(css).toMatch(/\.poker-table\s*\{[^}]*radial-gradient/);
+    expect(css).toMatch(/\.poker-table\s*\{[^}]*border:\s*8px solid var\(--felt-shell\)/);
+  });
+
+  it('uses tabular numbers for the table and controls', () => {
+    expect(css).toContain('font-variant-numeric: tabular-nums');
+  });
+
+  it('honours the animation speed setting and reduced motion', () => {
+    expect(css).toContain('.game-page[data-motion="INSTANT"]');
+    expect(reducedMotionIndex).toBeGreaterThan(css.indexOf('@media (max-width: 767px)'));
+    const reducedRules = css.slice(reducedMotionIndex);
+    expect(reducedRules).toContain('animation: none !important');
+  });
+
+  it('unifies visible keyboard focus and button feedback', () => {
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:\s*2px solid/);
+    expect(css).toMatch(/\.button:hover:not\(:disabled\)\s*\{[^}]*transform:\s*translateY\(-1px\)/);
+    expect(css).toMatch(/\.button:active:not\(:disabled\)\s*\{[^}]*transform:\s*translateY\(0\)/);
   });
 });

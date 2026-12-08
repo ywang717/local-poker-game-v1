@@ -23,3 +23,11 @@ export function getTableLevel(level: TableLevelId | number): TableLevel {
   if (!result) throw new Error(`Unknown table level ${level}`);
   return result;
 }
+
+/** Map a big blind to the matching cash-table level using the level table. */
+export function levelForBigBlind(bigBlind: number): TableLevelId {
+  for (let index = TABLE_LEVELS.length - 1; index >= 0; index -= 1) {
+    if (TABLE_LEVELS[index].bigBlind <= bigBlind) return TABLE_LEVELS[index].id;
+  }
+  return 1;
+}
