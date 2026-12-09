@@ -10,7 +10,7 @@ import type { GameState, PlayerAction } from './game/gameState';
 import type { GameMode } from './game/rules';
 import type { TableLevelId } from './career/tableLevels';
 import { getTableLevel, levelForBigBlind } from './career/tableLevels';
-import type { HandSummary } from './career/handHistory';
+import { isHumanAllInCall, type HandSummary } from './career/handHistory';
 import type { HandSnapshot } from './types/persistence';
 import { CareerPage } from './pages/Career/CareerPage';
 import { GamePage } from './pages/Game/GamePage';
@@ -197,7 +197,7 @@ export function handSummary(state: GameState): HandSummary | null {
     fourBetOpportunity: Boolean(preflopActions.some((record) => record.raiseOpportunity && fullRaisesBefore(record) === 2)),
     fourBet: Boolean(fourBetRecord),
     foldPreflop: Boolean(foldAction?.street === 'PRE_FLOP'),
-    allInCall: state.actionHistory.some((record) => record.playerId === human.id && (record.action === 'all-in' || record.action === 'call') && (record.isAllInCall || record.stackBeforeAction !== undefined && record.amount >= record.stackBeforeAction)),
+    allInCall: isHumanAllInCall(state.actionHistory, human.id),
     sawFlop: sawStreet('FLOP', 3),
     sawTurn: sawStreet('TURN', 4),
     sawRiver: sawStreet('RIVER', 5),

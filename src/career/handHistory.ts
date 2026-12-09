@@ -4,6 +4,11 @@ import type { GameMode } from '../game/rules';
 import type { TableLevelId } from './tableLevels';
 import type { MatchType } from '../match/matchTypes';
 
+/** True only when the human put their last chips in as a call, never as a raise. */
+export function isHumanAllInCall(actions: readonly ActionRecord[], playerId = 'human'): boolean {
+  return actions.some((record) => record.playerId === playerId && (record.isAllInCall === true || (record.action === 'call' && record.stackBeforeAction !== undefined && record.amount >= record.stackBeforeAction)));
+}
+
 /** Full hand reviews are retained separately from compact lifetime statistics. */
 export const HAND_HISTORY_LIMIT = 10_000;
 export type HandResult = 'WIN' | 'LOSS' | 'SPLIT' | 'FOLD' | 'PARTIAL_WIN';

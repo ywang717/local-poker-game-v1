@@ -48,6 +48,8 @@ export type PlayerProfile = {
   startingHandLeaks: StartingHandLeak[];
   mode: GameMode;
   matchType: MatchType;
+  tableSize: number;
+  tableLevel: number;
 };
 
 export type ProfileBaseline = {
@@ -78,11 +80,22 @@ const POSITION_LABELS: Record<PositionGroup, string> = {
   HEADS_UP: '单挑',
 };
 
-export function profileBaseline(mode: GameMode): ProfileBaseline {
-  // 6-max reference points. Short deck naturally plays looser.
-  return mode === 'SHORT_DECK'
+export function profileBaseline(mode: GameMode, tableSize = 6, matchType: MatchType = 'CASH', tableLevel = 1): ProfileBaseline {
+  // 6-max cash is the reference. Full rings play tighter, short-handed rings
+  // wider, tournaments tighter, and higher live levels slightly tighter.
+  const base = mode === 'SHORT_DECK'
     ? { vpip: 0.38, tightVpip: 0.32, looseVpip: 0.42, passiveAf: 1.2, aggressiveAf: 2.0, passivePfrRatio: 0.55, aggressivePfrRatio: 0.72 }
     : { vpip: 0.28, tightVpip: 0.24, looseVpip: 0.32, passiveAf: 1.3, aggressiveAf: 2.0, passivePfrRatio: 0.55, aggressivePfrRatio: 0.72 };
+  const sizeShift = tableSize <= 3 ? 0.06 : tableSize <= 5 ? 0.03 : tableSize >= 8 ? -0.03 : 0;
+  const typeShift = matchType === 'MINI_TOURNAMENT' ? -0.02 : 0;
+  const levelShift = tableLevel >= 4 ? -0.01 : 0;
+  const shift = sizeShift + typeShift + levelShift;
+  return {
+    ...base,
+    vpip: Math.max(0.16, base.vpip + shift),
+    tightVpip: Math.max(0.14, base.tightVpip + shift),
+    looseVpip: Math.max(0.2, base.looseVpip + shift),
+  };
 }
 
 function ratio(numerator: number, denominator: number): number | null {
@@ -127,19 +140,28 @@ function foldToThreeBetFromHistory(history: readonly HandSummary[]): number | nu
   let folds = 0;
   for (const hand of history) {
     const playerId = hand.playerId ?? 'human';
-    let humanRaised = false;
+    let humanRaised = 0;
+    let preflopRaises = 0;
     let facedThreeBet = false;
     for (const action of hand.actionHistory) {
       if (action.street !== 'PRE_FLOP') continue;
+      const aggressive = action.action === 'raise-to' || action.action === 'bet-to' || (action.action === 'all-in' && !action.isAllInCall);
       if (action.playerId === playerId) {
         if (facedThreeBet) {
           opportunities += 1;
           if (action.action === 'fold') folds += 1;
           facedThreeBet = false;
         }
-        if (action.action === 'raise-to' || action.action === 'bet-to') humanRaised = true;
-      } else if (humanRaised && action.action === 'raise-to') {
-        facedThreeBet = true;
+        if (aggressive) {
+          humanRaised += 1;
+          preflopRaises += 1;
+        }
+      } else if (aggressive) {
+        // Only the second pre-flop raise (an opponent's 3-Bet over our open)
+        // counts.  A 4-Bet after our own 3-Bet is not a Fold-to-3-Bet spot.
+        if (humanRaised === 1 && preflopRaises === 1) facedThreeBet = true;
+        else if (facedThreeBet) facedThreeBet = false;
+        preflopRaises += 1;
       }
     }
   }
@@ -156,7 +178,7 @@ function positionLeaksFromFacts(facts: readonly HandStatsFact[]): PositionLeak[]
     groups.set(fact.positionGroup, current);
   }
   return [...groups.entries()]
-    .filter(([, entry]) => entry.hands >= 20)
+    .filter(([, entry]) => entry.hands >= 20 && entry.profitBB < 0)
     .map(([position, entry]) => ({ position, labelZh: POSITION_LABELS[position], hands: entry.hands, bb100: entry.profitBB / entry.hands * 100 }))
     .sort((left, right) => left.bb100 - right.bb100)
     .slice(0, 3);
@@ -164,8 +186,9 @@ function positionLeaksFromFacts(facts: readonly HandStatsFact[]): PositionLeak[]
 
 function startingHandLeaksFromFacts(facts: readonly HandStatsFact[], mode: GameMode): StartingHandLeak[] {
   if (facts.length === 0) return [];
-  return aggregateHandStats(facts, startingHandClasses(mode))
-    .filter((row) => row.hands >= 20)
+  const valid = new Set(startingHandClasses(mode));
+  return aggregateHandStats(facts.filter((fact) => valid.has(fact.startingHand)), startingHandClasses(mode))
+    .filter((row) => row.hands >= 20 && row.totalProfitBB < 0)
     .map((row) => ({ startingHand: row.startingHand, hands: row.hands, bb100: row.totalProfitBB / row.hands * 100 }))
     .sort((left, right) => left.bb100 - right.bb100)
     .slice(0, 3);
@@ -177,9 +200,12 @@ function styleFor(profile: {
   af: number | null;
   sampleHands: number;
   mode: GameMode;
+  tableSize: number;
+  matchType: MatchType;
+  tableLevel: number;
 }): PlayerStyleId {
   if (profile.sampleHands < 50 || profile.vpip === null || profile.pfr === null) return 'UNKNOWN';
-  const baseline = profileBaseline(profile.mode);
+  const baseline = profileBaseline(profile.mode, profile.tableSize, profile.matchType, profile.tableLevel);
   const pfrRatio = profile.pfr / Math.max(0.01, profile.vpip);
   const passive = (profile.af !== null && profile.af < baseline.passiveAf) || pfrRatio < baseline.passivePfrRatio;
   const aggressive = (profile.af !== null && profile.af >= baseline.aggressiveAf) || pfrRatio >= baseline.aggressivePfrRatio;
@@ -193,6 +219,14 @@ export function buildPlayerProfile(career: CareerState, matchType: MatchType, mo
   const facts = factsFor(career, matchType, mode);
   const history = historyFor(career, matchType, mode);
   const sampleHands = facts.length > 0 ? facts.reduce((sum, fact) => sum + fact.hands, 0) : history.length;
+  const tableCounts = new Map<number, number>();
+  const levelCounts = new Map<number, number>();
+  for (const fact of facts) {
+    tableCounts.set(fact.tableSize, (tableCounts.get(fact.tableSize) ?? 0) + fact.hands);
+    levelCounts.set(fact.tableLevel, (levelCounts.get(fact.tableLevel) ?? 0) + fact.hands);
+  }
+  const tableSize = [...tableCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? career.defaultTableSize ?? 6;
+  const tableLevel = [...levelCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 1;
   const vpipNumerator = facts.reduce((sum, fact) => sum + fact.vpip, 0);
   const vpipDenominator = facts.reduce((sum, fact) => sum + (fact.vpipKnown === false ? 0 : fact.hands), 0);
   const pfrNumerator = facts.reduce((sum, fact) => sum + fact.pfr, 0);
@@ -220,7 +254,7 @@ export function buildPlayerProfile(career: CareerState, matchType: MatchType, mo
     wtsd: ratio(showdownHands, sawFlopHands),
     wsd: ratio(showdownWon, showdownHands),
   };
-  const style = styleFor({ vpip, pfr, af: actionRates.af, sampleHands, mode });
+  const style = styleFor({ vpip, pfr, af: actionRates.af, sampleHands, mode, tableSize, matchType, tableLevel });
   const labels = LABELS[style];
   return {
     style,
@@ -233,5 +267,7 @@ export function buildPlayerProfile(career: CareerState, matchType: MatchType, mo
     startingHandLeaks: startingHandLeaksFromFacts(facts, mode),
     mode,
     matchType,
+    tableSize,
+    tableLevel,
   };
 }

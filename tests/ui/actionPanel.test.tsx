@@ -74,9 +74,9 @@ describe('action panel raise input', () => {
     const onAction = vi.fn();
     await act(async () => root.render(<ActionPanel game={game} playerId="human" onAction={onAction} />));
     await act(async () => findButton('1 倍底池').click());
-    expect((host.querySelector('input') as HTMLInputElement).value).toBe('125');
+    expect((host.querySelector('input') as HTMLInputElement).value).toBe('150');
     await act(async () => findButton('加注').click());
-    expect(onAction).toHaveBeenCalledWith({ kind: 'raise-to', amount: 125 });
+    expect(onAction).toHaveBeenCalledWith({ kind: 'raise-to', amount: 150 });
     await act(async () => root.render(<ActionPanel game={{ ...game, handId: 'next-hand' }} playerId="human" onAction={onAction} />));
     expect((host.querySelector('input') as HTMLInputElement).value).toBe('100');
   });

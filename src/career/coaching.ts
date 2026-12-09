@@ -10,6 +10,8 @@ export type CoachInsight = {
   body: string;
   evidence: string[];
   drill: string;
+  /** Total hands behind this report; individual metric samples are in evidence. */
+  sampleHands: number;
   score: number;
 };
 
@@ -31,11 +33,11 @@ function bb100(value: number): string {
 }
 
 export function buildCoachingReport(profile: PlayerProfile): CoachingReport {
-  const baseline = profileBaseline(profile.mode);
+  const baseline = profileBaseline(profile.mode, profile.tableSize, profile.matchType, profile.tableLevel);
   const sample = profile.sampleHands;
   const insights: CoachInsight[] = [];
-  const add = (insight: Omit<CoachInsight, 'score'> & { score?: number }) => {
-    insights.push({ ...insight, score: insight.score ?? SEVERITY_SCORE[insight.severity] });
+  const add = (insight: Omit<CoachInsight, 'score' | 'sampleHands'> & { score?: number }) => {
+    insights.push({ ...insight, sampleHands: sample, score: insight.score ?? SEVERITY_SCORE[insight.severity] });
   };
   const metrics = profile.metrics;
 
@@ -49,6 +51,7 @@ export function buildCoachingReport(profile: PlayerProfile): CoachingReport {
         body: '少于 30 手时，VPIP/PFR 的波动会非常大，先不要根据短期结果改变整体策略。',
         evidence: [`已记录 ${sample} 手`, '建议 50 手后再看风格，100 手后再看漏洞'],
         drill: '继续用当前策略打 50 手，并记录每手的位置。',
+        sampleHands: sample,
         score: 0,
       }],
       focus: ['先积累 50 手样本'],

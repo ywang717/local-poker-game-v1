@@ -82,6 +82,7 @@ export function createTable(config: TableConfig): GameState {
     actingSeat: null,
     currentBet: 0,
     lastFullRaise: config.bigBlind,
+    lastFullRaiseTo: 0,
     pots: [],
     refunds: [],
     actionHistory: [],
@@ -124,6 +125,7 @@ export function startHand(state: GameState, deck: readonly ReturnType<typeof cre
     actingSeat: null,
     currentBet: 0,
     lastFullRaise: state.bigBlind,
+    lastFullRaiseTo: 0,
     smallBlindSeat: null,
     bigBlindSeat: null,
     pots: [],
@@ -163,6 +165,8 @@ export function startHand(state: GameState, deck: readonly ReturnType<typeof cre
   // The pre-flop bring-in is the full big blind even when the BB is short
   // stacked and can only post part of it.
   next.currentBet = next.bigBlind;
+  // The forced big-blind bring-in is the baseline for cumulative short raises.
+  next.lastFullRaiseTo = next.currentBet;
   next.actingSeat = (!dynamicSeats || activePlayers.length === next.tableSize
     ? getActionOrder(next.tableSize, next.dealerSeat, 'PRE_FLOP')
     : getActionOrderForPlayers(activePlayers, next.dealerSeat, 'PRE_FLOP'))

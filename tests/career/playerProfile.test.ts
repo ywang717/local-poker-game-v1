@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CareerState } from '../../src/career/careerState';
 import type { HandStatsFact } from '../../src/career/handStats';
 import type { HandSummary } from '../../src/career/handHistory';
-import { buildPlayerProfile } from '../../src/career/playerProfile';
+import { buildPlayerProfile, profileBaseline } from '../../src/career/playerProfile';
 import { buildCoachingReport } from '../../src/career/coaching';
 
 function fact(index: number, overrides: Partial<HandStatsFact> = {}): HandStatsFact {
@@ -76,6 +76,51 @@ describe('player profile', () => {
     expect(profile.sampleHands).toBe(100);
     expect(profile.metrics.vpip).toBeCloseTo(0.3);
     expect(profile.metrics.pfr).toBeCloseTo(0.18);
+  });
+
+  it('adjusts baseline thresholds by table size, match type and level', () => {
+    expect(profileBaseline('STANDARD', 9).vpip).toBeLessThan(profileBaseline('STANDARD', 2).vpip);
+    expect(profileBaseline('STANDARD', 6, 'MINI_TOURNAMENT').vpip).toBeLessThan(profileBaseline('STANDARD', 6, 'CASH').vpip);
+    expect(profileBaseline('STANDARD', 6, 'CASH', 5).vpip).toBeLessThan(profileBaseline('STANDARD', 6, 'CASH', 1).vpip);
+  });
+
+  it('never reports profitable positions or starting hands as leaks', () => {
+    const profile = buildPlayerProfile(careerWith(sampleFacts(100, 0.3, 0.2)), 'CASH', 'STANDARD');
+    expect(profile.positionLeaks).toHaveLength(0);
+    expect(profile.startingHandLeaks).toHaveLength(0);
+  });
+
+  it('does not recommend impossible short-deck starting hands', () => {
+    const shortFacts = [
+      ...Array.from({ length: 20 }, (_, index) => ({ ...fact(index), mode: 'SHORT_DECK' as const, startingHand: '22', playerNetBB: -2, playerNet: -100 })),
+      ...Array.from({ length: 20 }, (_, index) => ({ ...fact(index + 20), mode: 'SHORT_DECK' as const, startingHand: 'A6s', playerNetBB: -2, playerNet: -100 })),
+    ];
+    const profile = buildPlayerProfile(careerWith(shortFacts), 'CASH', 'SHORT_DECK');
+    expect(profile.startingHandLeaks.some((leak) => leak.startingHand === '22')).toBe(false);
+    expect(profile.startingHandLeaks.some((leak) => leak.startingHand === 'A6s')).toBe(true);
+  });
+
+  it('infers fold-to-3-bet from the pre-flop action line', () => {
+    const history = Array.from({ length: 10 }, (_, index) => ({
+      handId: `three-${index}`, playerId: 'human', matchType: 'CASH', mode: 'STANDARD', actionHistory: [
+        { playerId: 'human', street: 'PRE_FLOP', action: 'raise-to', amount: 30, totalTo: 30 },
+        { playerId: 'ai', street: 'PRE_FLOP', action: 'raise-to', amount: 70, totalTo: 90 },
+        { playerId: 'human', street: 'PRE_FLOP', action: 'fold', amount: 0, totalTo: 30 },
+      ],
+    } as unknown as HandSummary));
+    const profile = buildPlayerProfile(careerWith(sampleFacts(100, 0.3, 0.2), history), 'CASH', 'STANDARD');
+    expect(profile.metrics.foldToThreeBet).toBe(1);
+  });
+
+  it('computes post-flop AF from the retained action history', () => {
+    const history = Array.from({ length: 10 }, (_, index) => ({
+      handId: `af-${index}`, playerId: 'human', matchType: 'CASH', mode: 'STANDARD', actionHistory: [
+        { playerId: 'human', street: 'FLOP', action: 'bet-to', amount: 50, totalTo: 50 },
+        { playerId: 'human', street: 'TURN', action: index < 6 ? 'raise-to' : 'call', amount: 50, totalTo: 100 },
+      ],
+    } as unknown as HandSummary));
+    const profile = buildPlayerProfile(careerWith(sampleFacts(100, 0.3, 0.2), history), 'CASH', 'STANDARD');
+    expect(profile.metrics.af).toBeCloseTo(4);
   });
 
   it('uses looser reference thresholds for short deck', () => {

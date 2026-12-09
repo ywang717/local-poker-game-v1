@@ -141,6 +141,7 @@ describe('betting legality and transitions', () => {
       actingSeat: 1,
       currentBet: 300,
       lastFullRaise: 200,
+      lastFullRaiseTo: 300,
       players: started.players.map((player) => player.id === 'a'
         ? { ...player, stack: 700, streetContribution: 300, handContribution: 300, hasActedStreet: true, allIn: false, folded: false, status: 'ACTIVE' }
         : { ...player, stack: 50, streetContribution: 300, handContribution: 300, hasActedStreet: false, allIn: false, folded: false, status: 'ACTIVE' }),
@@ -166,6 +167,7 @@ describe('betting legality and transitions', () => {
       actingSeat: 1,
       currentBet: 300,
       lastFullRaise: 200,
+      lastFullRaiseTo: 300,
       players: started.players.map((player) => player.id === 'a'
         ? { ...player, stack: 700, streetContribution: 300, handContribution: 300, hasActedStreet: true, allIn: false, folded: false, status: 'ACTIVE' }
         : player.id === 'b'
@@ -178,7 +180,7 @@ describe('betting legality and transitions', () => {
     expect(getLegalActions(after.state, 'c')).toEqual(expect.arrayContaining([{ kind: 'raise-to', minAmount: 700, maxAmount: 1_000 }]));
   });
 
-  it('does not accumulate consecutive short all-ins into a full raise', () => {
+  it('keeps the last full raise size while short all-ins stay below a full raise', () => {
     const table = createTable({
       mode: 'STANDARD', tableSize: 4, smallBlind: 50, bigBlind: 100, dealerSeat: 0,
       players: [{ id: 'a', seat: 0, stack: 1_000 }, { id: 'b', seat: 1, stack: 1_000 }, { id: 'c', seat: 2, stack: 1_000 }, { id: 'd', seat: 3, stack: 1_000 }],
@@ -186,7 +188,7 @@ describe('betting legality and transitions', () => {
     const started = startHand(table, createDeck('STANDARD'));
     const state: GameState = {
       ...started,
-      street: 'FLOP', actingSeat: 1, currentBet: 300, lastFullRaise: 200,
+      street: 'FLOP', actingSeat: 1, currentBet: 300, lastFullRaise: 200, lastFullRaiseTo: 300,
       players: started.players.map((player) => ['a', 'd'].includes(player.id)
         ? { ...player, stack: 700, streetContribution: 300, handContribution: 300, hasActedStreet: player.id === 'a', allIn: false, folded: false, status: 'ACTIVE' }
         : { ...player, stack: 50, streetContribution: 300, handContribution: 300, hasActedStreet: false, allIn: false, folded: false, status: 'ACTIVE' }),
@@ -198,6 +200,35 @@ describe('betting legality and transitions', () => {
     expect(second.ok).toBe(true);
     expect(second.state.lastFullRaise).toBe(200);
     expect(getLegalActions(second.state, 'd')).toEqual(expect.arrayContaining([{ kind: 'raise-to', minAmount: 550, maxAmount: 1_000 }]));
+  });
+
+  it('reopens raise rights when cumulative short all-ins reach a full raise', () => {
+    const table = createTable({
+      mode: 'STANDARD', tableSize: 4, smallBlind: 50, bigBlind: 100, dealerSeat: 0,
+      players: [{ id: 'a', seat: 0, stack: 1_000 }, { id: 'b', seat: 1, stack: 1_000 }, { id: 'c', seat: 2, stack: 1_000 }, { id: 'd', seat: 3, stack: 1_000 }],
+    });
+    const started = startHand(table, createDeck('STANDARD'));
+    const state: GameState = {
+      ...started,
+      street: 'FLOP', actingSeat: 1, currentBet: 300, lastFullRaise: 200, lastFullRaiseTo: 300,
+      players: started.players.map((player) => player.id === 'a'
+        ? { ...player, stack: 700, streetContribution: 300, handContribution: 300, hasActedStreet: true, allIn: false, folded: false, status: 'ACTIVE' }
+        : player.id === 'b'
+          ? { ...player, stack: 50, streetContribution: 300, handContribution: 300, hasActedStreet: false, allIn: false, folded: false, status: 'ACTIVE' }
+          : player.id === 'c'
+            ? { ...player, stack: 200, streetContribution: 300, handContribution: 300, hasActedStreet: false, allIn: false, folded: false, status: 'ACTIVE' }
+            : { ...player, stack: 700, streetContribution: 300, handContribution: 300, hasActedStreet: false, allIn: false, folded: false, status: 'ACTIVE' }),
+    };
+    const first = applyAction(state, { playerId: 'b', action: { kind: 'all-in' } });
+    expect(first.ok).toBe(true);
+    expect(first.state.lastFullRaise).toBe(200);
+    const second = applyAction(first.state, { playerId: 'c', action: { kind: 'all-in' } });
+    expect(second.ok).toBe(true);
+    expect(second.state.actionHistory.at(-1)).toMatchObject({ isAggressiveRaise: true, isFullRaise: true, increase: 150 });
+    expect(second.state.players.find((player) => player.id === 'a')?.hasActedStreet).toBe(false);
+    const third = applyAction(second.state, { playerId: 'd', action: { kind: 'call' } });
+    expect(third.ok).toBe(true);
+    expect(getLegalActions(third.state, 'a')).toEqual(expect.arrayContaining([{ kind: 'raise-to', minAmount: 700, maxAmount: 1_000 }]));
   });
 
   it('uses the full big blind as the pre-flop bring-in for a short BB', () => {
@@ -219,6 +250,13 @@ describe('betting legality and transitions', () => {
     const state = startHand(table, createDeck('STANDARD'));
     expect(state.street).toBe('SHOWDOWN');
     expect(state.communityCards).toHaveLength(5);
+  });
+
+  it('rejects non-safe-integer raise amounts', () => {
+    const state = headsUp();
+    for (const amount of [20.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(applyAction(state, { playerId: 'hero', action: { kind: 'raise-to', amount } }).ok).toBe(false);
+    }
   });
 
   it('rejects an under-raise and an action from the wrong player', () => {

@@ -39,7 +39,7 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
   const potOdds = toCall > 0 ? toCall / (potAmount + toCall) : 0;
   const startStack = game.handStartStacks?.[playerId];
   const opponentStacks = game.players
-    .filter((entry) => entry.id !== playerId)
+    .filter((entry) => entry.id !== playerId && !entry.folded)
     .map((entry) => game.handStartStacks?.[entry.id])
     .filter((stack): stack is number => typeof stack === 'number');
   const effectiveStack = startStack !== undefined && opponentStacks.length > 0
@@ -53,7 +53,9 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
   const sliderValue = minAmount === null ? 0 : clampRaise(amount ?? minAmount) ?? minAmount;
   const quickBet = (fraction: number) => {
     if (minAmount === null || maxAmount === null) return;
-    const base = game.currentBet + Math.round(potAmount * fraction);
+    // A pot-sized raise targets the current bet plus the pot after calling.
+    const potAfterCall = potAmount + Math.max(0, game.currentBet - (player?.streetContribution ?? 0));
+    const base = game.currentBet + Math.round(potAfterCall * fraction);
     setAmount(Math.max(minAmount, Math.min(maxAmount, base)));
   };
   const submit = () => {

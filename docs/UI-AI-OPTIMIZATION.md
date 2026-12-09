@@ -89,6 +89,15 @@
 - 新增 `exploitWeight`：LV1–2 为 0，LV3 0.35，LV4 0.6，LV5 0.9。
 - 高难度不再单纯提高松凶程度；LV5 在无对手数据时保持纪律，在有数据时利用对手漏洞。
 
+### 2.7 本轮增量修复
+
+- 规则引擎：多次 Short All-in 的累计投入达到完整加注幅度时，重新开放已行动玩家的再加注权；加注/下注金额必须是安全整数。
+- AI：MDF 改用公共上下文“下注后底池”口径；LV3–LV5 河牌面对下注时使用对手范围采样权益，并区分普通两对、非坚果强牌与坚果牌的加注/全下；有效筹码排除已弃牌玩家；降低前位开池后的过度 3-Bet，并避免用弱牌做最小再加注。
+- 生涯/教练：统计基准按模式、人数、现金/锦标赛、牌桌等级调整；只把真实负收益的位置/起手牌标为漏洞；短牌只推荐合法起手牌；修复 AF、Fold-to-3-Bet、All-in Call 统计；每条建议显示样本量。
+- 体验：下注预设按“跟注后底池”计算；新增近期表现/盈利曲线、AI 对手公开统计、设置页 JSON 备份导入导出。
+
+**本轮未解决/后续项**：手牌回放仍以现有行动时间线为主，没有逐街逐步播放控件；AI 对手统计只展示公开模型，未提供跨生涯对手档案；未自动发布线上。
+
 ## 3. 量化结果
 
 基准命令：`npm run benchmark:ai -- --hands 2000 --pairs 5000`
@@ -104,7 +113,7 @@
 | 短牌 LV5 VPIP | 45.7% | 39.7% |
 | 短牌 LV5 Fold-to-3-Bet | 86.8% | 52.3% |
 | 短牌 LV5 C-Bet | 25.4% | 41.3% |
-| LV5 vs LV1 交叉对局（早期基线无对手模型 / 当前生产路径含模型） | -16.8 BB/100 | **+16.69 BB/100** |
+| LV5 vs LV1 交叉对局（早期基线无对手模型 / 当前生产路径含模型） | -16.8 BB/100 | **+16.44 BB/100** |
 | 非法行动/死锁/负筹码/未领取底池/筹码守恒错误 | 0 | 0 |
 
 > 交叉对局使用 5,000 对配对样本（每对 6 人桌，等级按 3 个座位互换），
@@ -113,7 +122,7 @@
 
 ## 4. 验证
 
-- `npm test`：**86 个测试文件、553 个测试全部通过**。
+- `npm test`：**87 个测试文件、565 个测试全部通过**。
   - 新增 `tests/ai/opponentRead.test.ts`、`tests/ai/rangeEquity.test.ts`、`tests/ai/decisionQuality.test.ts`、`tests/ui/pokerTableLayout.test.tsx`。
   - 更新 `tests/ui/renderSmoke.test.tsx`、`tests/ui/responsiveLayout.test.ts`、`tests/ui/actionPanel.test.tsx`、`tests/ai/aiEngine.test.ts`、`tests/ai/decisionFeatures.test.ts`、`tests/ai/raiseStrategy.test.ts`。
 - `npm run typecheck`、`npm run build` 通过。

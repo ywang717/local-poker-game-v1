@@ -7,11 +7,11 @@ import { calculateMdf, calculatePotOdds, calculateSpr } from './decisionFeatures
 import { riverBlockerScore } from './blockers';
 import type { AIDifficulty } from './difficulty';
 import { getPersonality, type AIPersonality, type PersonalityId } from './personalities';
-import { classifyRiverHand } from './riverHandQuality';
+import { classifyRiverHand, classifyRiverTier } from './riverHandQuality';
 import type { RiverHandQuality } from './riverHandQuality';
 import { drawWeightedHoleCards, type OpponentRange } from './rangeEquity';
 
-export { classifyRiverHand } from './riverHandQuality';
+export { classifyRiverHand, classifyRiverTier } from './riverHandQuality';
 export type { RiverHandQuality } from './riverHandQuality';
 
 export type PostflopAction = 'CHECK' | 'CALL' | 'BET' | 'RAISE' | 'FOLD' | 'ALL_IN';
@@ -210,6 +210,7 @@ function decideRiverFacingBet(
   canAllIn: boolean,
 ): PostflopDecision {
   const quality = classifyRiverHand(input.holeCards, input.board, input.mode);
+  const tier = classifyRiverTier(input.holeCards, input.board, input.mode);
   if (quality === 'AIR') {
     if (canFold) return { action: 'FOLD', intent: 'NONE' };
     if (canCall) return { action: 'CALL', intent: 'NONE' };
@@ -219,18 +220,23 @@ function decideRiverFacingBet(
 
   const score = riverMadeHandScore(quality);
   const requiredScore = analysis.potOdds + riverCallMargin(input, personality, quality);
-  const strongValue = quality === 'TWO_PAIR_PLUS';
+  const useEquity = (input.difficulty ?? 1) >= 3 && analysis.simulationBudget > 0;
+  const equity = useEquity ? analysis.estimatedEquity : score;
+  const requiredEquity = useEquity ? analysis.potOdds + riverCallMargin(input, personality, quality) : requiredScore;
+  const strongValue = tier === 'NUT' || tier === 'STRONG_NON_NUT' || tier === 'TWO_PAIR';
   const selfStack = input.selfStack ?? input.effectiveStack;
   const jamThreshold = Math.max(0.82, 0.86 - personality.aggression * 0.04);
-  if (strongValue && canAllIn && selfStack > input.toCall && analysis.spr <= 0.9 && score >= jamThreshold) {
+  const nutCommit = tier === 'NUT' || (tier === 'STRONG_NON_NUT' && analysis.spr <= 1.0) || (tier === 'TWO_PAIR' && analysis.spr <= 0.5);
+  if (nutCommit && canAllIn && selfStack > input.toCall && score >= jamThreshold) {
     return { action: 'ALL_IN', intent: 'VALUE' };
   }
   if (strongValue && canRaise) {
-    const raiseChance = Math.max(0.18, Math.min(0.58,
-      0.28 + personality.aggression * 0.8 + (analysis.spr <= 3 ? 0.08 : 0) - (analysis.opponentCount - 1) * 0.07));
+    const tierRaise = tier === 'NUT' ? 0.18 : tier === 'STRONG_NON_NUT' ? 0.08 : 0;
+    const raiseChance = Math.max(0.16, Math.min(0.58,
+      0.22 + tierRaise + personality.aggression * 0.7 + (analysis.spr <= 3 ? 0.08 : 0) - (analysis.opponentCount - 1) * 0.07));
     if (mix < raiseChance) return { action: 'RAISE', intent: 'VALUE' };
   }
-  if (score >= requiredScore) {
+  if (equity >= requiredEquity) {
     if (canCall) return { action: 'CALL', intent: 'NONE' };
     if (canAllIn && (input.selfStack ?? Number.POSITIVE_INFINITY) <= input.toCall) return { action: 'ALL_IN', intent: 'NONE' };
   }
@@ -240,7 +246,8 @@ function decideRiverFacingBet(
 export function decidePostflopV2WithIntent(input: PostflopDecisionInput): PostflopDecision {
   // The board is complete on the river. The dedicated response deliberately
   // avoids sampling uniformly random holdings that ignore the public bet line.
-  const analysisInput = input.board.length === 5 && input.toCall > 0 ? { ...input, simulationBudget: 0 } : input;
+  const useRiverEquity = input.board.length === 5 && input.toCall > 0 && (input.difficulty ?? 1) >= 3 && Boolean(input.opponentRanges?.length);
+  const analysisInput = input.board.length === 5 && input.toCall > 0 && !useRiverEquity ? { ...input, simulationBudget: 0 } : input;
   const analysis = analyzePostflopV2(analysisInput);
   const personality = getPersonality(input.personality ?? 'BALANCED');
   const textureAdjustment = analysis.texture === 'WET' || analysis.texture === 'CONNECTED' || analysis.features.monotone || analysis.features.connected

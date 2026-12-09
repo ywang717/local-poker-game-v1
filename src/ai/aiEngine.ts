@@ -53,6 +53,9 @@ function rangeWeight(context: PublicTableContext, difficulty: AIDifficulty, situ
 function raiseAction(context: PublicTableContext, intent: 'OPEN' | 'THREE_BET' | 'FOUR_BET' | 'VALUE' | 'SEMI_BLUFF' | 'BLUFF', position: string, targetFraction?: number): PlayerAction | undefined {
   const action = legal(context, 'raise-to') ?? legal(context, 'bet-to'); if (!action || !('minAmount' in action)) return undefined;
   const target = chooseRaiseTarget({ intent, bigBlind: context.bigBlind, currentBet: context.currentBet, potAmount: context.potAmount, position, inPosition: context.self.inPosition, targetFraction });
+  // Do not turn a weak post-flop bluff into a token minimum re-raise; calling
+  // or folding is preferable when the intended sizing is below the legal min.
+  if (context.street !== 'PRE_FLOP' && (intent === 'BLUFF' || intent === 'SEMI_BLUFF') && target < action.minAmount) return undefined;
   return { kind: action.kind, amount: clampRaiseTarget(target, action.minAmount, action.maxAmount) };
 }
 function deterministicSpotMix(context: PublicTableContext): number {
@@ -166,8 +169,8 @@ function preflopAction(context: PublicTableContext, difficulty: AIDifficulty, pe
   if (situation === 'FACING_OPEN') {
     const squeeze = classification.isSqueeze;
     const baseValue3BetProbability = premium ? 0.98
-      : highBroadway ? (openerEarly ? 0.58 : openerLate ? 0.7 : 0.64)
-      : mediumPair ? (hand.high === 11 ? (openerEarly ? 0.62 : 0.68) : hand.high === 10 ? (openerEarly ? 0.44 : 0.5) : (openerEarly ? 0.3 : 0.38))
+      : highBroadway ? (openerEarly ? 0.55 : openerLate ? 0.5 : 0.48)
+      : mediumPair ? (hand.high === 11 ? (openerEarly ? 0.55 : 0.5) : hand.high === 10 ? (openerEarly ? 0.4 : 0.36) : (openerEarly ? 0.28 : 0.24))
       : 0;
     const personalityThreeBetNudge = personality.id === 'LOOSE_AGGRESSIVE' ? 0.06 : personality.id === 'TIGHT' ? -0.04 : personality.id === 'CALLING' ? -0.08 : 0;
     const value3BetProbability = Math.max(0, Math.min(0.98, baseValue3BetProbability + personalityThreeBetNudge));
@@ -264,13 +267,18 @@ function postflopAction(context: PublicTableContext, difficulty: AIDifficulty, s
       if (action) return action;
     }
   }
-  const aggressor = lastAggressor ? context.opponents.find((opponent) => opponent.id === lastAggressor.playerId) : undefined;
-  const effectiveStackBeforeAction = aggressor
-    ? Math.min(context.self.stack, aggressor.stack + aggressor.streetContribution)
-    : context.self.stack;
-  const effectiveStackBehindAfterCall = aggressor
-    ? Math.min(Math.max(0, context.self.stack - context.toCall), aggressor.stack)
-    : context.self.stack;
+  const aggressor = lastAggressor
+    ? context.opponents.find((opponent) => opponent.id === lastAggressor.playerId && !opponent.folded)
+    : undefined;
+  const liveOpponentStacks = context.opponents
+    .filter((opponent) => !opponent.folded)
+    .map((opponent) => opponent.stack + opponent.streetContribution)
+    .filter(Number.isFinite);
+  const effectiveOpponentStack = aggressor
+    ? aggressor.stack + aggressor.streetContribution
+    : liveOpponentStacks.length > 0 ? Math.min(...liveOpponentStacks) : context.self.stack;
+  const effectiveStackBeforeAction = Math.min(context.self.stack + context.self.streetContribution, effectiveOpponentStack);
+  const effectiveStackBehindAfterCall = Math.min(Math.max(0, context.self.stack - context.toCall), aggressor ? aggressor.stack : effectiveOpponentStack);
   const riverAggressiveActionCount = context.street === 'RIVER'
     ? context.actionHistory.filter((entry) => entry.street === 'RIVER' && (entry.isAggressiveRaise ?? (isAggressive(entry.action) && !entry.isAllInCall))).length
     : undefined;

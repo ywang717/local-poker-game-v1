@@ -94,6 +94,7 @@ function invalid(state: GameState, code: string, message: string): TransitionRes
 
 function isLegalAmount(actions: readonly LegalAction[], action: PlayerAction): boolean {
   if (action.kind !== 'bet-to' && action.kind !== 'raise-to') return true;
+  if (!Number.isSafeInteger(action.amount)) return false;
   const candidate = actions.find((entry) => entry.kind === action.kind);
   if (!candidate || !('minAmount' in candidate)) return false;
   return action.amount >= candidate.minAmount && action.amount <= candidate.maxAmount;
@@ -101,6 +102,9 @@ function isLegalAmount(actions: readonly LegalAction[], action: PlayerAction): b
 
 export function applyAction(state: GameState, command: { playerId: string; action: PlayerAction }): TransitionResult {
   const player = playerFor(state, command.playerId);
+  if ('amount' in command.action && (!Number.isSafeInteger(command.action.amount) || command.action.amount < 0)) {
+    return invalid(state, 'INVALID_AMOUNT', 'Action amount must be a non-negative safe integer');
+  }
   if (!player) return invalid(state, 'PLAYER_NOT_FOUND', `Unknown player ${command.playerId}`);
   if (state.actingSeat !== player.seat) return invalid(state, 'OUT_OF_TURN', 'Player is not the acting seat');
   const legal = getLegalActions(state, command.playerId);
@@ -139,12 +143,20 @@ export function applyAction(state: GameState, command: { playerId: string; actio
     nextPlayer.allIn = true;
     nextPlayer.status = 'ALL_IN';
   }
+  let isFullRaise = false;
   if (targetContribution > next.currentBet) {
     next.currentBet = targetContribution;
     const increase = targetContribution - previousBet;
-    const isFullRaise = previousBet === 0 || increase >= next.lastFullRaise;
+    // Multiple short all-ins can cumulatively reopen betting once their total
+    // increase from the last full raise reaches a full raise.  Without this,
+    // players who already acted are incorrectly locked out of re-raising.
+    const lastFullRaiseTo = state.lastFullRaiseTo ?? previousBet;
+    const cumulativeIncrease = targetContribution - lastFullRaiseTo;
+    const threshold = next.lastFullRaise || next.bigBlind;
+    isFullRaise = previousBet === 0 || increase >= threshold || cumulativeIncrease >= threshold;
     if (isFullRaise) {
-      next.lastFullRaise = increase;
+      next.lastFullRaise = Math.max(1, increase >= threshold ? increase : cumulativeIncrease);
+      next.lastFullRaiseTo = targetContribution;
       for (const other of next.players) {
         if (other.id !== nextPlayer.id && !other.folded && !other.allIn) other.hasActedStreet = false;
       }
@@ -154,7 +166,6 @@ export function applyAction(state: GameState, command: { playerId: string; actio
   const increase = Math.max(0, targetContribution - previousBet);
   const isAggressiveRaise = increase > 0;
   const isAllInCall = (command.action.kind === 'all-in' || command.action.kind === 'call' && nextPlayer.stack === 0) && !isAggressiveRaise;
-  const isFullRaise = isAggressiveRaise && (previousBet === 0 || increase >= (state.lastFullRaise || state.bigBlind));
   next.actionHistory.push({
     playerId: command.playerId,
     street: next.street as 'PRE_FLOP' | 'FLOP' | 'TURN' | 'RIVER',
@@ -197,6 +208,7 @@ export function advanceStreet(state: GameState): GameState {
   }
   next.currentBet = 0;
   next.lastFullRaise = next.bigBlind;
+  next.lastFullRaiseTo = 0;
   const reveal = (count: number, street: 'FLOP' | 'TURN' | 'RIVER'): void => {
     next.burnCards.push(next.deck[next.deckIndex]);
     next.deckIndex += 1;

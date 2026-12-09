@@ -1092,3 +1092,31 @@ h3 { margin-bottom: 14px; font-size: 15px; }
   .coach-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .coach-insights { grid-template-columns: 1fr; }
 }
+.coach-sample { color: #999999; font-size: 10px; }
+
+/* --- recent performance / profit curve --- */
+.performance-summary { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; padding: 14px; border: 1px solid #E6E6E6; border-radius: 12px; background: #FFFFFF; }
+.performance-summary__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.performance-summary__heading strong { display: block; font-size: 20px; }
+.performance-summary__heading > span { color: #888888; font-size: 11px; }
+.performance-curve { width: 100%; height: 72px; overflow: visible; background: linear-gradient(#FAFAFA, #FFFFFF); border-radius: 8px; }
+.performance-summary__recent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; color: #777777; font-size: 11px; }
+.performance-summary__recent strong { font-size: 15px; }
+@media (max-width: 767px) { .performance-summary { padding: 12px; } .performance-curve { height: 60px; } }
+
+/* --- public AI opponent statistics --- */
+.opponent-stats { margin: 10px 0; padding: 10px 12px; border: 1px solid #E8E8E8; border-radius: 10px; background: #FFFFFF; }
+.opponent-stats summary { cursor: pointer; color: #555555; font-size: 12px; font-weight: 600; }
+.opponent-stats__table { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; overflow-x: auto; }
+.opponent-stats__row { display: grid; grid-template-columns: minmax(110px, 1.4fr) repeat(5, minmax(54px, .7fr)); gap: 8px; min-width: 500px; color: #444444; font-size: 11px; }
+.opponent-stats__head { color: #999999; font-size: 10px; }
+.opponent-stats__note { margin: 8px 0 0; color: #999999; font-size: 10px; }
+
+/* --- data backup --- */
+.backup-panel { margin-top: 18px; padding-top: 16px; border-top: 1px solid #E8E8E8; }
+.backup-panel h3 { margin: 0 0 4px; font-size: 16px; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.backup-confirm { margin-top: 10px; padding: 10px; border: 1px solid #F0D9A8; border-radius: 8px; background: #FFFDF7; }
+.backup-confirm p { margin: 0 0 8px; font-size: 12px; }
+.backup-confirm > div { display: flex; gap: 8px; }
+.backup-message { margin: 8px 0 0; color: #666666; font-size: 12px; }

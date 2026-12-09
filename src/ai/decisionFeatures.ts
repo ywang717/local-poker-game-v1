@@ -37,8 +37,12 @@ export function selectBetFraction({
   return street === 'RIVER' ? 0.75 : 0.66;
 }
 
-/** Minimum defense frequency: the share of the range that must continue vs a bet. */
+/** Minimum defense frequency: the share of the range that must continue vs a bet.
+ * `potAmount` is the pot after the opponent's bet (the convention used by the
+ * public AI context), so the pot before the bet is `potAmount - toCall`. */
 export function calculateMdf(toCall: number, potAmount: number): number {
   if (toCall <= 0) return 1;
-  return Math.max(0, Math.min(1, potAmount / Math.max(1, potAmount + toCall)));
+  const potBeforeBet = Math.max(0, potAmount - toCall);
+  if (potBeforeBet <= 0) return 0;
+  return Math.max(0, Math.min(1, potBeforeBet / potAmount));
 }

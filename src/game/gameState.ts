@@ -127,6 +127,8 @@ export type GameState = {
   actingSeat: number | null;
   currentBet: number;
   lastFullRaise: number;
+  /** Total contribution of the last full raise on this street (legacy snapshots omit it). */
+  lastFullRaiseTo?: number;
   pots: PotState[];
   /** Uncalled bet amounts returned at settlement. Optional for old snapshots. */
   refunds?: PotRefund[];

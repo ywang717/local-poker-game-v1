@@ -59,11 +59,12 @@ export function PlayerCoachPanel({ career, matchType, mode }: { career: CareerSt
     <div className="coach-insights" aria-label="AI 教练建议">
       {report.insights.map((insight) => <article className={`coach-insight coach-insight--${insight.severity.toLowerCase()}`} key={insight.id}>
         <div className="coach-insight__title"><span className="coach-severity">{severityLabel[insight.severity]}</span><strong>{insight.title}</strong></div>
+        <span className="coach-sample">样本 {insight.sampleHands.toLocaleString('zh-CN')} 手</span>
         <p>{insight.body}</p>
         <ul className="coach-evidence">{insight.evidence.map((line) => <li key={line}>{line}</li>)}</ul>
         <p className="coach-drill"><strong>练习：</strong>{insight.drill}</p>
       </article>)}
     </div>
-    <p className="coach-note">基于你本地记录的 {profile.sampleHands.toLocaleString('zh-CN')} 手统计生成；样本不足时会降低结论强度。完全离线，不上传手牌。</p>
+    <p className="coach-note">基于你本地记录的 {profile.sampleHands.toLocaleString('zh-CN')} 手统计生成；AF 与翻后弃牌率来自最近完整手牌记录。样本不足时会降低结论强度。完全离线，不上传手牌。</p>
   </section>;
 }

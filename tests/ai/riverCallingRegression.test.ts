@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyRiverHand, decidePostflopV2 } from '../../src/ai/postflopStrategyV2';
+import { classifyRiverHand, classifyRiverTier, decidePostflopV2 } from '../../src/ai/postflopStrategyV2';
 import { PERSONALITIES } from '../../src/ai/personalities';
 import { c } from '../game/cards.test';
 
@@ -17,6 +17,14 @@ describe('river hand quality and facing-bet response', () => {
     expect(classifyRiverHand([c(14, 'hearts'), c(4, 'hearts')], standardBoard, 'STANDARD')).toBe('TOP_PAIR_WEAK_KICKER');
     expect(classifyRiverHand([c(10, 'hearts'), c(10, 'diamonds')], [c(9, 'clubs'), c(8, 'diamonds'), c(5, 'hearts'), c(3, 'clubs'), c(2, 'spades')], 'STANDARD')).toBe('OVERPAIR');
     expect(classifyRiverHand([c(14, 'hearts'), c(13, 'hearts')], standardBoard, 'STANDARD')).toBe('TWO_PAIR_PLUS');
+  });
+
+  it('distinguishes ordinary two pair, non-nut strong hands and nut hands', () => {
+    expect(classifyRiverTier([c(14, 'hearts'), c(13, 'hearts')], standardBoard, 'STANDARD')).toBe('TWO_PAIR');
+    const flushBoard = [c(13, 'spades'), c(11, 'spades'), c(7, 'spades'), c(2, 'spades'), c(3, 'diamonds')];
+    expect(classifyRiverTier([c(14, 'spades'), c(4, 'clubs')], flushBoard, 'STANDARD')).toBe('NUT');
+    expect(classifyRiverTier([c(9, 'spades'), c(4, 'clubs')], flushBoard, 'STANDARD')).toBe('STRONG_NON_NUT');
+    expect(classifyRiverTier([c(14, 'spades'), c(3, 'hearts')], [c(13, 'clubs'), c(12, 'diamonds'), c(11, 'hearts'), c(10, 'spades'), c(2, 'clubs')], 'STANDARD')).toBe('NUT');
   });
 
   it.each([
@@ -111,6 +119,17 @@ describe('river hand quality and facing-bet response', () => {
     };
     expect(decidePostflopV2({ ...base, simulationBudget: 0 })).toBe('CALL');
     expect(decidePostflopV2({ ...base, simulationBudget: 48 })).toBe('CALL');
+  });
+
+  it('uses opponent-range equity on the river at higher difficulties', () => {
+    const base = {
+      holeCards: [c(5, 'diamonds'), c(7, 'hearts')], board: standardBoard,
+      mode: 'STANDARD' as const, potAmount: 100, toCall: 40, effectiveStack: 1_000,
+      simulationBudget: 48, difficulty: 3 as const, personality: 'BALANCED' as const, opponentCount: 1,
+      legalActions: ['fold', 'call', 'raise-to'],
+    };
+    const range = new Map([['AA', 1]]);
+    expect(decidePostflopV2({ ...base, opponentRanges: [range] })).toBe('FOLD');
   });
 
   it('treats a short-stack all-in as a call but will not turn a river call intent into an all-in raise', () => {
