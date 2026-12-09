@@ -71,6 +71,18 @@ describe('responsive layout contract', () => {
     expect(landscapeRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
   });
 
+  it('keeps folded seats and the slider on desktop, but hides them on phones', () => {
+    expect(css).toMatch(/@media \(max-width: 767px\) \{[\s\S]*?\.player-seat--folded\s*\{\s*display:\s*none/);
+    expect(css).toMatch(/\.game-page \.raise-slider\s*\{\s*display:\s*none/);
+  });
+
+  it('scales board cards and the action bar up on desktop', () => {
+    expect(css).toMatch(/@media \(min-width: 1400px\) \{[\s\S]*?\.poker-table \.community-cards \.playing-card\s*\{[^}]*width:\s*64px/);
+    expect(css).toMatch(/@media \(min-width: 1400px\) \{[\s\S]*?\.action-panel\s*\{[^}]*min-height:\s*116px/);
+    expect(css).toMatch(/\.community-cards \.playing-card:not\(\.playing-card--hidden\)\s*\{[^}]*animation:\s*community-card-flip/);
+    expect(css).toContain('@keyframes community-card-flip');
+  });
+
   it('sizes the desktop felt at 620px with roughly 160px seats', () => {
     expect(css).toMatch(/@media \(min-width: 1100px\) \{[\s\S]*?\.poker-table\s*\{[^}]*min-height:\s*620px/);
     expect(css).toMatch(/@media \(min-width: 1100px\) \{[\s\S]*?\.player-seat\s*\{[^}]*width:\s*160px/);

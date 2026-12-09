@@ -8,6 +8,6 @@ export function PlayingCard({ card, hidden = false, highlighted = false }: { car
   const red = card.suit === 'hearts' || card.suit === 'diamonds';
   const classes = ['playing-card', red ? 'playing-card--red' : '', highlighted ? 'playing-card--winning' : ''].filter(Boolean).join(' ');
   return <span className={classes} aria-label={`${rankLabel[card.rank] ?? card.rank}${suitSymbol[card.suit]}`}>
-    <span>{rankLabel[card.rank] ?? card.rank}</span><span>{suitSymbol[card.suit]}</span>
+    <span className="playing-card__rank">{rankLabel[card.rank] ?? card.rank}</span><span className="playing-card__suit">{suitSymbol[card.suit]}</span>
   </span>;
 }

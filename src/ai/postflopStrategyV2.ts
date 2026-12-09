@@ -3,7 +3,8 @@ import { createDeck } from '../game/cards';
 import { compareEvaluations, evaluateHand } from '../game/handEvaluator';
 import type { GameMode } from '../game/rules';
 import { postflopStrength } from './postflop';
-import { calculatePotOdds, calculateSpr } from './decisionFeatures';
+import { calculateMdf, calculatePotOdds, calculateSpr } from './decisionFeatures';
+import { riverBlockerScore } from './blockers';
 import type { AIDifficulty } from './difficulty';
 import { getPersonality, type AIPersonality, type PersonalityId } from './personalities';
 import { classifyRiverHand } from './riverHandQuality';
@@ -43,6 +44,10 @@ export type PostflopDecisionInput = {
   opponentRanges?: readonly (OpponentRange | undefined)[];
   /** Personality is a bounded decision preference, never a math/equity input. */
   personality?: PersonalityId | AIPersonality;
+  /** Public style exploit: positive means defend more against aggressive players. */
+  defenseBias?: number;
+  /** Board range advantage for the pre-flop aggressor, -0.25..0.25. */
+  rangeAdvantage?: number;
 };
 export type PostflopAnalysis = ReturnType<typeof analyzePostflopV2>;
 
@@ -85,7 +90,7 @@ export function analyzePostflopV2(input: PostflopDecisionInput) {
   // budget explicitly (including the LV3 12-sample step).
   const budget = input.simulationBudget ?? ((input.difficulty ?? 1) >= 5 ? 48 : (input.difficulty ?? 1) >= 4 ? 32 : 0);
   const estimatedEquity = boundedPublicEquity(input, budget);
-  return { ...strength, texture: selectedTexture, features, potOdds, spr, opponentCount: Math.max(1, input.opponentCount ?? 1), priorAggressor: input.priorAggressor ?? 'OPPONENT', simulationBudget: budget, estimatedEquity, effectiveStackBeforeAction: input.effectiveStackBeforeAction ?? input.effectiveStack, effectiveStackBehindAfterCall: input.effectiveStackBehindAfterCall ?? input.effectiveStack, opponentFoldRate: input.opponentFoldRate };
+  return { ...strength, texture: selectedTexture, features, potOdds, spr, mdf: calculateMdf(input.toCall, input.potAmount), opponentCount: Math.max(1, input.opponentCount ?? 1), priorAggressor: input.priorAggressor ?? 'OPPONENT', simulationBudget: budget, estimatedEquity, effectiveStackBeforeAction: input.effectiveStackBeforeAction ?? input.effectiveStack, effectiveStackBehindAfterCall: input.effectiveStackBehindAfterCall ?? input.effectiveStack, opponentFoldRate: input.opponentFoldRate };
 }
 
 /**
@@ -163,6 +168,10 @@ function riverMadeHandScore(quality: RiverHandQuality): number {
   }
 }
 
+function analysisMdf(input: PostflopDecisionInput): number {
+  return calculateMdf(input.toCall, input.potAmount);
+}
+
 function riverCallMargin(input: PostflopDecisionInput, personality: AIPersonality, quality: RiverHandQuality): number {
   const qualityMargin: Record<RiverHandQuality, number> = {
     AIR: 0.2,
@@ -186,7 +195,8 @@ function riverCallMargin(input: PostflopDecisionInput, personality: AIPersonalit
   const multiwayPressure = Math.min(0.16, extraOpponents * 0.055);
   const earlyAggressor = ['UTG', 'UTG1', 'MP', 'EARLY'].includes(input.riverAggressorPosition ?? '') ? 0.025 : 0;
   const skillMargin = ((input.difficulty ?? 1) - 3) * 0.008;
-  return qualityMargin[quality] + sizePressure + repeatedPressure + multiwayPressure + earlyAggressor + skillMargin - personality.callBias * 0.45;
+  const mdfDiscount = Math.max(0, analysisMdf(input) - 0.5) * 0.12 + (input.defenseBias ?? 0) * 0.08;
+  return qualityMargin[quality] + sizePressure + repeatedPressure + multiwayPressure + earlyAggressor + skillMargin - personality.callBias * 0.45 - mdfDiscount;
 }
 
 function decideRiverFacingBet(
@@ -240,10 +250,13 @@ export function decidePostflopV2WithIntent(input: PostflopDecisionInput): Postfl
   const can = (kind: string, fallback: boolean | undefined): boolean => input.legalActions ? input.legalActions.includes(kind) : fallback !== false;
   const canCheck = can('check', input.canCheck); const canCall = can('call', input.canCall); const canBet = can('bet-to', input.canBet); const canRaise = can('raise-to', input.canRaise); const canAllIn = can('all-in', input.canAllIn);
   const skill = Math.max(-1, Math.min(1, ((input.difficulty ?? 3) - 3) / 2));
-  const betThreshold = Math.max(0.66, 0.78 - personality.aggression * 0.08 - skill * 0.035);
+  const rangeNudge = Math.max(-0.04, Math.min(0.04, (input.rangeAdvantage ?? 0) * 0.12));
+  const betThreshold = Math.max(0.62, 0.78 - personality.aggression * 0.08 - skill * 0.035 - rangeNudge);
   const jamThreshold = Math.max(0.82, 0.86 - personality.aggression * 0.04);
   const foldCutoff = Math.max(0.2, analysis.potOdds - 0.08 - personality.callBias * 0.45 + skill * 0.025);
-  const callStrength = strength + personality.callBias * 0.5;
+  const mdfDefense = input.toCall > 0 ? Math.max(0, analysis.mdf - 0.5) * 0.12 : 0;
+  const callStrength = strength + personality.callBias * 0.5 + mdfDefense + (input.defenseBias ?? 0) * 0.1;
+  const blocker = input.board.length === 5 ? riverBlockerScore(input.holeCards, input.board, input.mode) : 0;
   const mix = deterministicMix(input);
   const strongValue = analysis.strength >= 0.7 && (['THREE_OF_A_KIND', 'STRAIGHT', 'FLUSH', 'FULL_HOUSE', 'FOUR_OF_A_KIND', 'STRAIGHT_FLUSH', 'ROYAL_FLUSH'].includes(analysis.madeCategory ?? '') || analysis.madeCategory === 'TWO_PAIR' && strength >= 0.76);
   const draw = analysis.drawPotential >= 0.18;
@@ -263,6 +276,9 @@ export function decidePostflopV2WithIntent(input: PostflopDecisionInput): Postfl
   }
   if (input.toCall > 0 && canRaise && headsUp && !strongValue && !draw && (input.difficulty ?? 1) >= 5 && (input.opponentFoldRate ?? 0.25) >= 0.55 && mix < 0.08 + personality.bluffFrequency) {
     return { action: 'RAISE', intent: 'BLUFF' };
+  }
+  if ((input.difficulty ?? 1) >= 3 && input.toCall <= 0 && (canBet || canRaise) && !strongValue && !draw && blocker > 0.1 && (input.opponentFoldRate ?? 0.25) >= 0.45 && mix < 0.08 + personality.bluffFrequency + blocker * 0.2) {
+    return { action: canRaise ? 'RAISE' : 'BET', intent: 'BLUFF' };
   }
   if (strength >= betThreshold && (canRaise || canBet)) return { action: canRaise ? 'RAISE' : 'BET', intent: strongValue ? 'VALUE' : draw ? 'SEMI_BLUFF' : 'BLUFF' };
   if (strength >= 0.5 && (canBet || canRaise) && input.toCall <= 0 && (headsUp || analysis.priorAggressor === 'SELF')) return { action: canRaise ? 'RAISE' : 'BET', intent: draw ? 'SEMI_BLUFF' : 'VALUE' };

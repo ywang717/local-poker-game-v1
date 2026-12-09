@@ -87,6 +87,50 @@ export function readOpponent(context: PublicTableContext, playerId: string): Opp
   };
 }
 
+export type ExploitBias = {
+  /** Extra steal/open aggression vs tight blinds. */
+  steal: number;
+  /** Multiplier nudge for pure bluffing; negative means bluff less. */
+  bluff: number;
+  /** Nudge toward thinner/larger value bets. */
+  value: number;
+  /** Extra willingness to defend/call vs aggressive players. */
+  defend: number;
+};
+
+export const NEUTRAL_EXPLOIT: ExploitBias = { steal: 0, bluff: 0, value: 0, defend: 0 };
+
+/** Map aggregate public reads to bounded exploitative adjustments. */
+export function exploitBiasForReads(reads: readonly OpponentRead[]): ExploitBias {
+  const known = reads.filter((read) => read.handsObserved >= 20 && read.confidence >= 0.2);
+  if (known.length === 0) return NEUTRAL_EXPLOIT;
+  const average = (pick: (read: OpponentRead) => number) => known.reduce((sum, read) => sum + pick(read), 0) / known.length;
+  const vpip = average((read) => read.vpip);
+  const pfr = average((read) => read.pfr);
+  const confidence = Math.min(1, average((read) => read.confidence) * 1.4);
+  const pfrRatio = pfr / Math.max(0.01, vpip);
+  const tight = vpip <= 0.22;
+  const loose = vpip >= 0.36;
+  const aggressive = pfrRatio >= 0.72 || pfr >= 0.28;
+  const passive = pfrRatio <= 0.62 || pfr <= 0.14;
+  let bias: ExploitBias = { steal: 0.15, bluff: 0, value: 0, defend: 0 };
+  if (tight && passive) bias = { steal: 0.5, bluff: 0.22, value: 0, defend: -0.1 };
+  else if (tight && aggressive) bias = { steal: 0.25, bluff: -0.08, value: 0.12, defend: 0.1 };
+  else if (loose && passive) bias = { steal: 0.05, bluff: -0.45, value: 0.3, defend: 0.12 };
+  else if (loose && aggressive) bias = { steal: 0, bluff: -0.25, value: 0.18, defend: 0.3 };
+  const scale = confidence;
+  return {
+    steal: bias.steal * scale,
+    bluff: bias.bluff * scale,
+    value: bias.value * scale,
+    defend: bias.defend * scale,
+  };
+}
+
+export function tableExploitBias(context: PublicTableContext): ExploitBias {
+  return exploitBiasForReads(readOpponents(context));
+}
+
 export function readOpponents(context: PublicTableContext): OpponentRead[] {
   return context.opponents.map((opponent) => readOpponent(context, opponent.id));
 }

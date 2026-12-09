@@ -11,8 +11,9 @@ export function PokerTable({ game }: { game: GameState }) {
   const showdown = game.street === 'SHOWDOWN' || game.street === 'SETTLEMENT';
   const autoShowWinningHand = useSettingsStore((state) => state.autoShowWinningHand);
   const human = game.players.find((player) => player.isHuman);
-  // Folded seats leave the table, matching the original minimal table flow.
-  const layout = useMemo(() => seatLayout(game.players.filter((player) => !player.folded)), [game.players]);
+  // Keep folded seats on desktop so the ring does not jump; the phone
+  // breakpoint hides them to preserve the compact mobile table.
+  const layout = useMemo(() => seatLayout(game.players), [game.players]);
   // One pass per render instead of scanning the reversed history twice per seat.
   const latestActions = useMemo(() => {
     const byPlayer = new Map<string, { action: ActionRecord; index: number }>();

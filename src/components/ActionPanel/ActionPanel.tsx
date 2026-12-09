@@ -16,6 +16,7 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
   const minAmount = raiseRule && 'minAmount' in raiseRule ? raiseRule.minAmount : null;
   const maxAmount = raiseRule && 'maxAmount' in raiseRule ? raiseRule.maxAmount : null;
   const amountInputId = useId();
+  const sliderId = useId();
   const [amount, setAmount] = useState<number | null>(null);
   const [showAllInConfirm, setShowAllInConfirm] = useState(false);
   const allInConfirmation = useSettingsStore((state) => state.allInConfirmation);
@@ -45,6 +46,11 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
     ? Math.min(startStack, Math.max(...opponentStacks))
     : player?.stack ?? 0;
   const effectiveBb = game.bigBlind > 0 ? Math.round((effectiveStack / game.bigBlind) * 10) / 10 : 0;
+  const clampRaise = (value: number): number | null => {
+    if (minAmount === null) return null;
+    return Math.max(minAmount, Math.min(maxAmount ?? minAmount, Math.round(value)));
+  };
+  const sliderValue = minAmount === null ? 0 : clampRaise(amount ?? minAmount) ?? minAmount;
   const quickBet = (fraction: number) => {
     if (minAmount === null || maxAmount === null) return;
     const base = game.currentBet + Math.round(potAmount * fraction);
@@ -117,6 +123,18 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
         value={amount ?? ''}
         onChange={(event) => setAmount(event.target.value === '' ? null : Number(event.target.value))}
         onKeyDown={(event) => { if (event.key === 'Enter' && submitRaise) submit(); }}
+      />
+      <input
+        id={sliderId}
+        className="raise-slider"
+        aria-label="加注金额滑块"
+        type="range"
+        min={minAmount ?? 0}
+        max={maxAmount ?? minAmount ?? 0}
+        step={1}
+        value={sliderValue}
+        disabled={minAmount === null}
+        onChange={(event) => setAmount(clampRaise(Number(event.target.value)))}
       />
       <div className="quick-bets" role="group" aria-label="快捷下注">
         {[[1 / 3, '1/3 底池'], [1 / 2, '1/2 底池'], [2 / 3, '2/3 底池'], [1, '1 倍底池']].map(([fraction, label]) => <button type="button" className="quick-bet" key={label as string} disabled={minAmount === null} onClick={() => quickBet(fraction as number)}>{label as string}</button>)}

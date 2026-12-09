@@ -36,3 +36,9 @@ export function selectBetFraction({
   if (street === 'RIVER' && strength >= 0.9 && drawPotential === 0) return 1;
   return street === 'RIVER' ? 0.75 : 0.66;
 }
+
+/** Minimum defense frequency: the share of the range that must continue vs a bet. */
+export function calculateMdf(toCall: number, potAmount: number): number {
+  if (toCall <= 0) return 1;
+  return Math.max(0, Math.min(1, potAmount / Math.max(1, potAmount + toCall)));
+}

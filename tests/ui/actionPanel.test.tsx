@@ -148,10 +148,9 @@ describe('action panel summary and raise controls', () => {
     expect(host.querySelector('button[aria-label="跟注"]')?.hasAttribute('disabled')).toBe(true);
   });
 
-  it('uses the fixed pot-fraction presets instead of a range slider', async () => {
+  it('uses the fixed pot-fraction presets alongside the desktop slider', async () => {
     const game = headsUpGame();
     await act(async () => root.render(<ActionPanel game={game} playerId="human" onAction={() => undefined} />));
-    expect(host.querySelector('input[type="range"]')).toBeNull();
     for (const label of ['1/3 底池', '1/2 底池', '2/3 底池', '1 倍底池']) {
       expect(findButton(label)).toBeTruthy();
       expect(findButton(label).disabled).toBe(false);
@@ -163,6 +162,19 @@ describe('action panel summary and raise controls', () => {
     expect(oneThird).toBeLessThanOrEqual(5000);
     await act(async () => findButton('1 倍底池').click());
     expect(Number(number.value)).toBeGreaterThanOrEqual(oneThird);
+  });
+
+  it('keeps the desktop slider and the number input in sync', async () => {
+    const game = headsUpGame();
+    await act(async () => root.render(<ActionPanel game={game} playerId="human" onAction={() => undefined} />));
+    const number = host.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const slider = host.querySelector<HTMLInputElement>('input[type="range"]')!;
+    expect(slider.value).toBe('100');
+    await act(async () => setInputValue(number, '150'));
+    expect(slider.value).toBe('150');
+    await act(async () => setInputValue(slider, '999999'));
+    expect(number.value).toBe('5000');
+    expect(slider.value).toBe('5000');
   });
 
   it('confirms an all-in through an accessible dialog before acting', async () => {

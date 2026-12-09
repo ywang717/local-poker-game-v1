@@ -2,7 +2,7 @@
   "seedBase": 539365384,
   "seedScheme": "cellSeed = seedBase + cellIndex * 0x10001; dealSeed = cellSeed XOR 0x9e3779b9; decisionSeed = cellSeed XOR 0x243f6a88",
   "totalHands": 100000,
-  "totalRiverOpportunities": 37333,
+  "totalRiverOpportunities": 36882,
   "rows": [
     {
       "mode": "STANDARD",
@@ -10,10 +10,10 @@
       "tableSize": 6,
       "hands": 10000,
       "seed": 539365384,
-      "riverOpportunities": 2755,
+      "riverOpportunities": 2715,
       "river": {
         "AIR": {
-          "fold": 126,
+          "fold": 129,
           "call": 0,
           "allInCall": 0,
           "raise": 0,
@@ -21,553 +21,7 @@
           "other": 0
         },
         "BOARD_ONLY_PAIR": {
-          "fold": 503,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_HAND": {
-          "fold": 9,
-          "call": 38,
-          "allInCall": 3,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 287,
-          "call": 62,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 2,
-          "call": 79,
-          "allInCall": 2,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 0,
-          "call": 77,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_GOOD_KICKER": {
-          "fold": 0,
-          "call": 50,
-          "allInCall": 8,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "OVERPAIR": {
-          "fold": 0,
-          "call": 17,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TWO_PAIR_PLUS": {
-          "fold": 0,
-          "call": 789,
-          "allInCall": 160,
-          "raise": 289,
-          "allInRaise": 251,
-          "other": 0
-        }
-      },
-      "errors": {
-        "deadlocks": 0,
-        "illegalActions": 0,
-        "negativeChipStates": 0,
-        "unclaimedPots": 0,
-        "refundErrors": 0,
-        "chipConservationFailures": 0
-      },
-      "digest": "ea07984d"
-    },
-    {
-      "mode": "STANDARD",
-      "difficulty": 2,
-      "tableSize": 6,
-      "hands": 10000,
-      "seed": 539430921,
-      "riverOpportunities": 2814,
-      "river": {
-        "AIR": {
-          "fold": 125,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_PAIR": {
-          "fold": 524,
-          "call": 1,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_HAND": {
-          "fold": 11,
-          "call": 27,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 239,
-          "call": 61,
-          "allInCall": 5,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 4,
-          "call": 112,
-          "allInCall": 10,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 3,
-          "call": 67,
-          "allInCall": 3,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_GOOD_KICKER": {
-          "fold": 0,
-          "call": 48,
-          "allInCall": 8,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "OVERPAIR": {
-          "fold": 0,
-          "call": 17,
-          "allInCall": 2,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TWO_PAIR_PLUS": {
-          "fold": 0,
-          "call": 744,
-          "allInCall": 223,
-          "raise": 270,
-          "allInRaise": 310,
-          "other": 0
-        }
-      },
-      "errors": {
-        "deadlocks": 0,
-        "illegalActions": 0,
-        "negativeChipStates": 0,
-        "unclaimedPots": 0,
-        "refundErrors": 0,
-        "chipConservationFailures": 0
-      },
-      "digest": "32107811"
-    },
-    {
-      "mode": "STANDARD",
-      "difficulty": 3,
-      "tableSize": 6,
-      "hands": 10000,
-      "seed": 539496458,
-      "riverOpportunities": 2204,
-      "river": {
-        "AIR": {
-          "fold": 285,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_PAIR": {
-          "fold": 352,
-          "call": 1,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_HAND": {
-          "fold": 4,
-          "call": 7,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 186,
-          "call": 75,
-          "allInCall": 3,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 1,
-          "call": 109,
-          "allInCall": 4,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 1,
-          "call": 77,
-          "allInCall": 3,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_GOOD_KICKER": {
-          "fold": 0,
-          "call": 51,
-          "allInCall": 8,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "OVERPAIR": {
-          "fold": 0,
-          "call": 5,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TWO_PAIR_PLUS": {
-          "fold": 0,
-          "call": 530,
-          "allInCall": 140,
-          "raise": 173,
-          "allInRaise": 188,
-          "other": 0
-        }
-      },
-      "errors": {
-        "deadlocks": 0,
-        "illegalActions": 0,
-        "negativeChipStates": 0,
-        "unclaimedPots": 0,
-        "refundErrors": 0,
-        "chipConservationFailures": 0
-      },
-      "digest": "c10a35c0"
-    },
-    {
-      "mode": "STANDARD",
-      "difficulty": 4,
-      "tableSize": 6,
-      "hands": 10000,
-      "seed": 539561995,
-      "riverOpportunities": 2165,
-      "river": {
-        "AIR": {
-          "fold": 270,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_PAIR": {
-          "fold": 300,
-          "call": 1,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_HAND": {
-          "fold": 3,
-          "call": 13,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 183,
-          "call": 51,
-          "allInCall": 4,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 0,
-          "call": 133,
-          "allInCall": 2,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 0,
-          "call": 71,
-          "allInCall": 2,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_GOOD_KICKER": {
-          "fold": 0,
-          "call": 54,
-          "allInCall": 6,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "OVERPAIR": {
-          "fold": 0,
-          "call": 15,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TWO_PAIR_PLUS": {
-          "fold": 0,
-          "call": 538,
-          "allInCall": 138,
-          "raise": 199,
-          "allInRaise": 181,
-          "other": 0
-        }
-      },
-      "errors": {
-        "deadlocks": 0,
-        "illegalActions": 0,
-        "negativeChipStates": 0,
-        "unclaimedPots": 0,
-        "refundErrors": 0,
-        "chipConservationFailures": 0
-      },
-      "digest": "b57ffad6"
-    },
-    {
-      "mode": "STANDARD",
-      "difficulty": 5,
-      "tableSize": 6,
-      "hands": 10000,
-      "seed": 539627532,
-      "riverOpportunities": 2167,
-      "river": {
-        "AIR": {
-          "fold": 271,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_PAIR": {
-          "fold": 309,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_HAND": {
-          "fold": 3,
-          "call": 10,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 198,
-          "call": 42,
-          "allInCall": 12,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 4,
-          "call": 112,
-          "allInCall": 4,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 3,
-          "call": 64,
-          "allInCall": 6,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_GOOD_KICKER": {
-          "fold": 0,
-          "call": 57,
-          "allInCall": 5,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "OVERPAIR": {
-          "fold": 0,
-          "call": 23,
-          "allInCall": 5,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TWO_PAIR_PLUS": {
-          "fold": 0,
-          "call": 522,
-          "allInCall": 132,
-          "raise": 195,
-          "allInRaise": 189,
-          "other": 0
-        }
-      },
-      "errors": {
-        "deadlocks": 0,
-        "illegalActions": 0,
-        "negativeChipStates": 0,
-        "unclaimedPots": 0,
-        "refundErrors": 0,
-        "chipConservationFailures": 0
-      },
-      "digest": "e5f1ebd5"
-    },
-    {
-      "mode": "SHORT_DECK",
-      "difficulty": 1,
-      "tableSize": 6,
-      "hands": 10000,
-      "seed": 539693069,
-      "riverOpportunities": 5723,
-      "river": {
-        "AIR": {
-          "fold": 75,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_PAIR": {
-          "fold": 617,
-          "call": 3,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_HAND": {
-          "fold": 48,
-          "call": 80,
-          "allInCall": 6,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 212,
-          "call": 63,
-          "allInCall": 5,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 5,
-          "call": 123,
-          "allInCall": 8,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 2,
-          "call": 63,
-          "allInCall": 7,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_GOOD_KICKER": {
-          "fold": 1,
-          "call": 54,
-          "allInCall": 7,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "OVERPAIR": {
-          "fold": 0,
-          "call": 12,
-          "allInCall": 2,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TWO_PAIR_PLUS": {
-          "fold": 0,
-          "call": 1987,
-          "allInCall": 829,
-          "raise": 641,
-          "allInRaise": 873,
-          "other": 0
-        }
-      },
-      "errors": {
-        "deadlocks": 0,
-        "illegalActions": 0,
-        "negativeChipStates": 0,
-        "unclaimedPots": 0,
-        "refundErrors": 0,
-        "chipConservationFailures": 0
-      },
-      "digest": "5b03f835"
-    },
-    {
-      "mode": "SHORT_DECK",
-      "difficulty": 2,
-      "tableSize": 6,
-      "hands": 10000,
-      "seed": 539758606,
-      "riverOpportunities": 7320,
-      "river": {
-        "AIR": {
-          "fold": 101,
-          "call": 0,
-          "allInCall": 0,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "BOARD_ONLY_PAIR": {
-          "fold": 668,
+          "fold": 507,
           "call": 2,
           "allInCall": 0,
           "raise": 0,
@@ -575,40 +29,40 @@
           "other": 0
         },
         "BOARD_ONLY_HAND": {
-          "fold": 76,
-          "call": 87,
-          "allInCall": 11,
+          "fold": 5,
+          "call": 36,
+          "allInCall": 1,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "WEAK_PAIR": {
-          "fold": 328,
-          "call": 80,
+          "fold": 55,
+          "call": 279,
           "allInCall": 9,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "MIDDLE_PAIR": {
-          "fold": 25,
-          "call": 201,
-          "allInCall": 22,
+          "fold": 1,
+          "call": 84,
+          "allInCall": 1,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TOP_PAIR_WEAK_KICKER": {
-          "fold": 4,
-          "call": 84,
-          "allInCall": 6,
+          "fold": 2,
+          "call": 73,
+          "allInCall": 1,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TOP_PAIR_GOOD_KICKER": {
-          "fold": 1,
-          "call": 95,
+          "fold": 0,
+          "call": 43,
           "allInCall": 9,
           "raise": 0,
           "allInRaise": 0,
@@ -616,18 +70,18 @@
         },
         "OVERPAIR": {
           "fold": 0,
-          "call": 22,
-          "allInCall": 2,
+          "call": 14,
+          "allInCall": 0,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TWO_PAIR_PLUS": {
           "fold": 0,
-          "call": 2495,
-          "allInCall": 1062,
-          "raise": 784,
-          "allInRaise": 1146,
+          "call": 760,
+          "allInCall": 161,
+          "raise": 280,
+          "allInRaise": 263,
           "other": 0
         }
       },
@@ -639,18 +93,18 @@
         "refundErrors": 0,
         "chipConservationFailures": 0
       },
-      "digest": "6eda739d"
+      "digest": "6afa2eb6"
     },
     {
-      "mode": "SHORT_DECK",
-      "difficulty": 3,
+      "mode": "STANDARD",
+      "difficulty": 2,
       "tableSize": 6,
       "hands": 10000,
-      "seed": 539824143,
-      "riverOpportunities": 3933,
+      "seed": 539430921,
+      "riverOpportunities": 2752,
       "river": {
         "AIR": {
-          "fold": 79,
+          "fold": 128,
           "call": 0,
           "allInCall": 0,
           "raise": 0,
@@ -658,67 +112,67 @@
           "other": 0
         },
         "BOARD_ONLY_PAIR": {
-          "fold": 337,
-          "call": 0,
+          "fold": 563,
+          "call": 2,
           "allInCall": 0,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "BOARD_ONLY_HAND": {
-          "fold": 15,
-          "call": 41,
-          "allInCall": 1,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "WEAK_PAIR": {
-          "fold": 190,
-          "call": 52,
-          "allInCall": 4,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "MIDDLE_PAIR": {
-          "fold": 13,
-          "call": 158,
-          "allInCall": 7,
-          "raise": 0,
-          "allInRaise": 0,
-          "other": 0
-        },
-        "TOP_PAIR_WEAK_KICKER": {
-          "fold": 0,
-          "call": 76,
+          "fold": 3,
+          "call": 30,
           "allInCall": 3,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
-        "TOP_PAIR_GOOD_KICKER": {
+        "WEAK_PAIR": {
+          "fold": 75,
+          "call": 200,
+          "allInCall": 9,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 0,
+          "call": 98,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
           "fold": 1,
-          "call": 84,
-          "allInCall": 10,
+          "call": 58,
+          "allInCall": 2,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 0,
+          "call": 47,
+          "allInCall": 6,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "OVERPAIR": {
           "fold": 0,
-          "call": 25,
-          "allInCall": 4,
+          "call": 20,
+          "allInCall": 1,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TWO_PAIR_PLUS": {
           "fold": 0,
-          "call": 1432,
-          "allInCall": 427,
-          "raise": 484,
-          "allInRaise": 490,
+          "call": 712,
+          "allInCall": 229,
+          "raise": 272,
+          "allInRaise": 288,
           "other": 0
         }
       },
@@ -730,18 +184,18 @@
         "refundErrors": 0,
         "chipConservationFailures": 0
       },
-      "digest": "2c5f8b8b"
+      "digest": "4af67b1e"
     },
     {
-      "mode": "SHORT_DECK",
-      "difficulty": 4,
+      "mode": "STANDARD",
+      "difficulty": 3,
       "tableSize": 6,
       "hands": 10000,
-      "seed": 539889680,
-      "riverOpportunities": 4064,
+      "seed": 539496458,
+      "riverOpportunities": 2222,
       "river": {
         "AIR": {
-          "fold": 76,
+          "fold": 301,
           "call": 0,
           "allInCall": 0,
           "raise": 0,
@@ -749,7 +203,7 @@
           "other": 0
         },
         "BOARD_ONLY_PAIR": {
-          "fold": 345,
+          "fold": 361,
           "call": 0,
           "allInCall": 0,
           "raise": 0,
@@ -757,40 +211,40 @@
           "other": 0
         },
         "BOARD_ONLY_HAND": {
-          "fold": 25,
-          "call": 39,
+          "fold": 2,
+          "call": 11,
           "allInCall": 1,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "WEAK_PAIR": {
-          "fold": 170,
-          "call": 46,
-          "allInCall": 2,
+          "fold": 95,
+          "call": 159,
+          "allInCall": 5,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "MIDDLE_PAIR": {
-          "fold": 10,
-          "call": 165,
+          "fold": 4,
+          "call": 112,
           "allInCall": 8,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TOP_PAIR_WEAK_KICKER": {
-          "fold": 1,
-          "call": 77,
-          "allInCall": 0,
+          "fold": 2,
+          "call": 76,
+          "allInCall": 5,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TOP_PAIR_GOOD_KICKER": {
-          "fold": 2,
-          "call": 97,
+          "fold": 0,
+          "call": 52,
           "allInCall": 5,
           "raise": 0,
           "allInRaise": 0,
@@ -798,18 +252,18 @@
         },
         "OVERPAIR": {
           "fold": 0,
-          "call": 18,
-          "allInCall": 3,
+          "call": 8,
+          "allInCall": 0,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TWO_PAIR_PLUS": {
           "fold": 0,
-          "call": 1437,
-          "allInCall": 464,
-          "raise": 507,
-          "allInRaise": 566,
+          "call": 550,
+          "allInCall": 133,
+          "raise": 177,
+          "allInRaise": 155,
           "other": 0
         }
       },
@@ -821,18 +275,18 @@
         "refundErrors": 0,
         "chipConservationFailures": 0
       },
-      "digest": "f1d5f29f"
+      "digest": "1f7e43cb"
     },
     {
-      "mode": "SHORT_DECK",
-      "difficulty": 5,
+      "mode": "STANDARD",
+      "difficulty": 4,
       "tableSize": 6,
       "hands": 10000,
-      "seed": 539955217,
-      "riverOpportunities": 4188,
+      "seed": 539561995,
+      "riverOpportunities": 2276,
       "river": {
         "AIR": {
-          "fold": 94,
+          "fold": 269,
           "call": 0,
           "allInCall": 0,
           "raise": 0,
@@ -840,67 +294,67 @@
           "other": 0
         },
         "BOARD_ONLY_PAIR": {
-          "fold": 350,
-          "call": 0,
+          "fold": 342,
+          "call": 5,
           "allInCall": 0,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "BOARD_ONLY_HAND": {
-          "fold": 26,
-          "call": 39,
-          "allInCall": 1,
+          "fold": 4,
+          "call": 15,
+          "allInCall": 0,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "WEAK_PAIR": {
-          "fold": 196,
-          "call": 31,
-          "allInCall": 3,
+          "fold": 187,
+          "call": 61,
+          "allInCall": 5,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "MIDDLE_PAIR": {
-          "fold": 11,
-          "call": 146,
-          "allInCall": 17,
+          "fold": 0,
+          "call": 139,
+          "allInCall": 8,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TOP_PAIR_WEAK_KICKER": {
-          "fold": 2,
-          "call": 71,
-          "allInCall": 9,
+          "fold": 0,
+          "call": 80,
+          "allInCall": 2,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TOP_PAIR_GOOD_KICKER": {
           "fold": 0,
-          "call": 96,
-          "allInCall": 11,
+          "call": 55,
+          "allInCall": 4,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "OVERPAIR": {
           "fold": 0,
-          "call": 23,
-          "allInCall": 3,
+          "call": 14,
+          "allInCall": 0,
           "raise": 0,
           "allInRaise": 0,
           "other": 0
         },
         "TWO_PAIR_PLUS": {
           "fold": 0,
-          "call": 1507,
-          "allInCall": 506,
-          "raise": 510,
-          "allInRaise": 536,
+          "call": 549,
+          "allInCall": 145,
+          "raise": 212,
+          "allInRaise": 180,
           "other": 0
         }
       },
@@ -912,7 +366,553 @@
         "refundErrors": 0,
         "chipConservationFailures": 0
       },
-      "digest": "9fd36ca1"
+      "digest": "e1b1c660"
+    },
+    {
+      "mode": "STANDARD",
+      "difficulty": 5,
+      "tableSize": 6,
+      "hands": 10000,
+      "seed": 539627532,
+      "riverOpportunities": 2313,
+      "river": {
+        "AIR": {
+          "fold": 286,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_PAIR": {
+          "fold": 364,
+          "call": 1,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_HAND": {
+          "fold": 2,
+          "call": 15,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "WEAK_PAIR": {
+          "fold": 201,
+          "call": 54,
+          "allInCall": 8,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 4,
+          "call": 120,
+          "allInCall": 4,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
+          "fold": 1,
+          "call": 77,
+          "allInCall": 6,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 0,
+          "call": 58,
+          "allInCall": 3,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "OVERPAIR": {
+          "fold": 0,
+          "call": 16,
+          "allInCall": 1,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TWO_PAIR_PLUS": {
+          "fold": 0,
+          "call": 557,
+          "allInCall": 134,
+          "raise": 217,
+          "allInRaise": 184,
+          "other": 0
+        }
+      },
+      "errors": {
+        "deadlocks": 0,
+        "illegalActions": 0,
+        "negativeChipStates": 0,
+        "unclaimedPots": 0,
+        "refundErrors": 0,
+        "chipConservationFailures": 0
+      },
+      "digest": "1d8b72d5"
+    },
+    {
+      "mode": "SHORT_DECK",
+      "difficulty": 1,
+      "tableSize": 6,
+      "hands": 10000,
+      "seed": 539693069,
+      "riverOpportunities": 5725,
+      "river": {
+        "AIR": {
+          "fold": 68,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_PAIR": {
+          "fold": 614,
+          "call": 6,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_HAND": {
+          "fold": 39,
+          "call": 98,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "WEAK_PAIR": {
+          "fold": 39,
+          "call": 225,
+          "allInCall": 17,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 7,
+          "call": 134,
+          "allInCall": 9,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
+          "fold": 4,
+          "call": 63,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 1,
+          "call": 65,
+          "allInCall": 6,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "OVERPAIR": {
+          "fold": 0,
+          "call": 11,
+          "allInCall": 4,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TWO_PAIR_PLUS": {
+          "fold": 0,
+          "call": 1992,
+          "allInCall": 797,
+          "raise": 618,
+          "allInRaise": 898,
+          "other": 0
+        }
+      },
+      "errors": {
+        "deadlocks": 0,
+        "illegalActions": 0,
+        "negativeChipStates": 0,
+        "unclaimedPots": 0,
+        "refundErrors": 0,
+        "chipConservationFailures": 0
+      },
+      "digest": "7b4f8db1"
+    },
+    {
+      "mode": "SHORT_DECK",
+      "difficulty": 2,
+      "tableSize": 6,
+      "hands": 10000,
+      "seed": 539758606,
+      "riverOpportunities": 6258,
+      "river": {
+        "AIR": {
+          "fold": 63,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_PAIR": {
+          "fold": 662,
+          "call": 7,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_HAND": {
+          "fold": 59,
+          "call": 101,
+          "allInCall": 11,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "WEAK_PAIR": {
+          "fold": 84,
+          "call": 229,
+          "allInCall": 9,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 6,
+          "call": 140,
+          "allInCall": 11,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
+          "fold": 2,
+          "call": 59,
+          "allInCall": 3,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 0,
+          "call": 49,
+          "allInCall": 9,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "OVERPAIR": {
+          "fold": 0,
+          "call": 8,
+          "allInCall": 4,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TWO_PAIR_PLUS": {
+          "fold": 0,
+          "call": 2113,
+          "allInCall": 919,
+          "raise": 727,
+          "allInRaise": 983,
+          "other": 0
+        }
+      },
+      "errors": {
+        "deadlocks": 0,
+        "illegalActions": 0,
+        "negativeChipStates": 0,
+        "unclaimedPots": 0,
+        "refundErrors": 0,
+        "chipConservationFailures": 0
+      },
+      "digest": "9c80c5cd"
+    },
+    {
+      "mode": "SHORT_DECK",
+      "difficulty": 3,
+      "tableSize": 6,
+      "hands": 10000,
+      "seed": 539824143,
+      "riverOpportunities": 4040,
+      "river": {
+        "AIR": {
+          "fold": 80,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_PAIR": {
+          "fold": 372,
+          "call": 2,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_HAND": {
+          "fold": 15,
+          "call": 39,
+          "allInCall": 4,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "WEAK_PAIR": {
+          "fold": 105,
+          "call": 134,
+          "allInCall": 7,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 9,
+          "call": 143,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
+          "fold": 4,
+          "call": 79,
+          "allInCall": 4,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 2,
+          "call": 87,
+          "allInCall": 6,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "OVERPAIR": {
+          "fold": 0,
+          "call": 20,
+          "allInCall": 2,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TWO_PAIR_PLUS": {
+          "fold": 0,
+          "call": 1456,
+          "allInCall": 429,
+          "raise": 511,
+          "allInRaise": 525,
+          "other": 0
+        }
+      },
+      "errors": {
+        "deadlocks": 0,
+        "illegalActions": 0,
+        "negativeChipStates": 0,
+        "unclaimedPots": 0,
+        "refundErrors": 0,
+        "chipConservationFailures": 0
+      },
+      "digest": "a742e0ac"
+    },
+    {
+      "mode": "SHORT_DECK",
+      "difficulty": 4,
+      "tableSize": 6,
+      "hands": 10000,
+      "seed": 539889680,
+      "riverOpportunities": 4246,
+      "river": {
+        "AIR": {
+          "fold": 93,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_PAIR": {
+          "fold": 369,
+          "call": 3,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_HAND": {
+          "fold": 27,
+          "call": 50,
+          "allInCall": 1,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "WEAK_PAIR": {
+          "fold": 175,
+          "call": 61,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 7,
+          "call": 167,
+          "allInCall": 9,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
+          "fold": 0,
+          "call": 72,
+          "allInCall": 3,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 0,
+          "call": 96,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "OVERPAIR": {
+          "fold": 0,
+          "call": 20,
+          "allInCall": 3,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TWO_PAIR_PLUS": {
+          "fold": 0,
+          "call": 1555,
+          "allInCall": 433,
+          "raise": 551,
+          "allInRaise": 541,
+          "other": 0
+        }
+      },
+      "errors": {
+        "deadlocks": 0,
+        "illegalActions": 0,
+        "negativeChipStates": 0,
+        "unclaimedPots": 0,
+        "refundErrors": 0,
+        "chipConservationFailures": 0
+      },
+      "digest": "5db18cf9"
+    },
+    {
+      "mode": "SHORT_DECK",
+      "difficulty": 5,
+      "tableSize": 6,
+      "hands": 10000,
+      "seed": 539955217,
+      "riverOpportunities": 4335,
+      "river": {
+        "AIR": {
+          "fold": 90,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_PAIR": {
+          "fold": 374,
+          "call": 0,
+          "allInCall": 0,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "BOARD_ONLY_HAND": {
+          "fold": 21,
+          "call": 48,
+          "allInCall": 5,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "WEAK_PAIR": {
+          "fold": 182,
+          "call": 52,
+          "allInCall": 3,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "MIDDLE_PAIR": {
+          "fold": 6,
+          "call": 144,
+          "allInCall": 19,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_WEAK_KICKER": {
+          "fold": 5,
+          "call": 65,
+          "allInCall": 3,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TOP_PAIR_GOOD_KICKER": {
+          "fold": 1,
+          "call": 97,
+          "allInCall": 12,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "OVERPAIR": {
+          "fold": 0,
+          "call": 26,
+          "allInCall": 1,
+          "raise": 0,
+          "allInRaise": 0,
+          "other": 0
+        },
+        "TWO_PAIR_PLUS": {
+          "fold": 0,
+          "call": 1579,
+          "allInCall": 481,
+          "raise": 548,
+          "allInRaise": 573,
+          "other": 0
+        }
+      },
+      "errors": {
+        "deadlocks": 0,
+        "illegalActions": 0,
+        "negativeChipStates": 0,
+        "unclaimedPots": 0,
+        "refundErrors": 0,
+        "chipConservationFailures": 0
+      },
+      "digest": "999ca9e7"
     }
   ]
 }
