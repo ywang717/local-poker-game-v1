@@ -16,8 +16,6 @@ function mediaBlockContaining(marker: string, media: string): string {
 
 const phoneRules = mediaBlockContaining('.player-seat--human { grid-column: 1 / -1', '@media (max-width: 767px)');
 const landscapeRules = mediaBlockContaining('.seat-grid { position: static; display: grid; grid-template-columns: repeat(3', '@media (orientation: landscape) and (max-height: 600px)');
-const activePhoneRules = mediaBlockContaining('.game-page--active { height: calc(100dvh - 60px)', '@media (max-width: 767px)');
-const activeLandscapeRules = mediaBlockContaining('.game-page--active { height: calc(100dvh - 52px)', '@media (orientation: landscape) and (max-height: 600px)');
 const reducedMotionIndex = css.lastIndexOf('@media (prefers-reduced-motion: reduce)');
 
 describe('responsive layout contract', () => {
@@ -33,13 +31,22 @@ describe('responsive layout contract', () => {
     expect(css).toContain('env(safe-area-inset-bottom)');
   });
 
-  it('makes the active-hand page tall enough for board, seat and sticky controls on the first screen', () => {
-    expect(activePhoneRules).toContain('height: calc(100dvh - 60px)');
-    expect(activePhoneRules).toMatch(/\.poker-table\s*\{[^}]*overflow-y:\s*auto/);
-    expect(activePhoneRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
-    expect(activeLandscapeRules).toContain('height: calc(100dvh - 52px)');
-    expect(activeLandscapeRules).toMatch(/\.poker-table\s*\{[^}]*overflow-y:\s*auto/);
-    expect(activeLandscapeRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+  it('lets the active phone page grow with the felt while keeping the controls fixed', () => {
+    expect(css).toMatch(/\.game-page--active\s*\{[^}]*height:\s*auto/);
+    expect(css).toMatch(/\.game-page--active\s*\{[^}]*overflow:\s*visible/);
+    expect(css).toMatch(/\.game-page--active > \.action-panel\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/\.game-page--active\s*\{[^}]*padding-bottom:\s*calc\(290px/);
+  });
+
+  it('reveals every live player\'s hole cards at a phone showdown', () => {
+    const showdownRules = css.slice(css.indexOf('.poker-table[data-street="SHOWDOWN"] .player-seat'));
+    expect(showdownRules).toContain('.poker-table[data-street="SETTLEMENT"] .player-seat .hole-cards');
+    expect(showdownRules).toContain('display: flex');
+  });
+
+  it('compacts the phone action bar without losing the primary controls', () => {
+    expect(css).toMatch(/\.game-page \.action-panel\s*\{[^}]*padding:\s*6px 10px/);
+    expect(css).toMatch(/\.game-page \.quick-bets\s*\{\s*display:\s*none/);
   });
 
   it('keeps quick bet controls large enough to tap', () => {

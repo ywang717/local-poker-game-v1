@@ -215,6 +215,7 @@ export async function saveSettings(settings: SettingsState): Promise<void> {
     allInConfirmation: settings.allInConfirmation,
     autoShowWinningHand: settings.autoShowWinningHand,
     shortDeckNotice: settings.shortDeckNotice,
+    tableTheme: settings.tableTheme === 'FELT' ? 'FELT' : 'MINIMAL',
   };
   await rotateAndWrite('settings', persisted);
 }
@@ -223,7 +224,12 @@ export async function loadSettings(): Promise<SettingsState | null> {
   const current = await readRecord<SettingsState>('settings', 'current');
   const backup = await readRecord<SettingsState>('settings', 'backup');
   for (const candidate of [current, backup]) {
-    if (candidate && typeof candidate.soundEnabled === 'boolean' && typeof candidate.shortDeckNotice === 'boolean') return clone(candidate);
+    if (candidate && typeof candidate.soundEnabled === 'boolean' && typeof candidate.shortDeckNotice === 'boolean') {
+      const persisted = clone(candidate) as SettingsState;
+      // Older saves predate the table theme; keep the minimal white table by default.
+      persisted.tableTheme = persisted.tableTheme === 'FELT' ? 'FELT' : 'MINIMAL';
+      return persisted;
+    }
   }
   return null;
 }

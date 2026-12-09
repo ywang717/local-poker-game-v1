@@ -11,7 +11,8 @@ export function PokerTable({ game }: { game: GameState }) {
   const showdown = game.street === 'SHOWDOWN' || game.street === 'SETTLEMENT';
   const autoShowWinningHand = useSettingsStore((state) => state.autoShowWinningHand);
   const human = game.players.find((player) => player.isHuman);
-  const layout = useMemo(() => seatLayout(game.players), [game.players]);
+  // Folded seats leave the table, matching the original minimal table flow.
+  const layout = useMemo(() => seatLayout(game.players.filter((player) => !player.folded)), [game.players]);
   // One pass per render instead of scanning the reversed history twice per seat.
   const latestActions = useMemo(() => {
     const byPlayer = new Map<string, { action: ActionRecord; index: number }>();

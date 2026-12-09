@@ -63,6 +63,9 @@ describe('Chinese white minimal UI', () => {
     expect(html).toContain('SB');
     expect(html).toContain('BB');
     expect(html).toContain('底池');
+    expect(html).toContain('data-table-theme="minimal"');
+    expect(html).toContain('桌布 纯白');
+    expect(html).toContain('data-testid="table-theme-toggle"');
     expect(html).toContain('本轮下注 5');
     expect(html).toContain('本轮下注 10');
     for (const label of ['弃牌', '过牌', '跟注', '加注', '全下']) expect(html).toContain(label);
@@ -121,7 +124,7 @@ describe('Chinese white minimal UI', () => {
     expect(html).toContain('思考中');
   });
 
-  it('keeps folded seats on the table but greys them out', () => {
+  it('removes folded seats from the table', () => {
     const table = createTable({
       mode: 'STANDARD', tableSize: 3, smallBlind: 5, bigBlind: 10, dealerSeat: 0,
       players: [
@@ -134,10 +137,9 @@ describe('Chinese white minimal UI', () => {
     const state = { ...started, players: started.players.map((player) => player.id === 'folded' ? { ...player, folded: true, status: 'FOLDED' as const } : player) };
     const html = renderToStaticMarkup(<PokerTable game={state} />);
     expect(html).toContain('仍在牌局的杰克');
-    expect(html).toContain('已弃牌的凯文');
-    expect(html).toContain('player-seat--folded');
-    expect(html).toContain('已弃牌');
-    expect(html.match(/class="player-seat/g)).toHaveLength(3);
+    expect(html).not.toContain('已弃牌的凯文');
+    expect(html).not.toContain('player-seat--folded');
+    expect(html.match(/class="player-seat/g)).toHaveLength(2);
     expect(html).toContain('class="table-center"');
     expect(html).toContain('aria-label="公共牌"');
   });

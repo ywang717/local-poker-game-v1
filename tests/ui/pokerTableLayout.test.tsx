@@ -131,13 +131,12 @@ describe('settlement presentation', () => {
     expect(html).toContain('player-seat--human');
   });
 
-  it('keeps folded players on the felt and greys them out', () => {
+  it('removes folded players from the felt', () => {
     const game = tableGame(6);
     const folded = game.players.map((player, index) => index === 2 ? { ...player, folded: true, status: 'FOLDED' as const } : player);
     const html = renderToStaticMarkup(<PokerTable game={{ ...game, players: folded }} />);
-    expect(html.match(/class="player-seat/g)).toHaveLength(6);
-    expect(html.match(/player-seat--folded/g)).toHaveLength(1);
-    expect(html).toContain(NAMES[2]);
-    expect(html).toContain('已弃牌');
+    expect(html.match(/class="player-seat/g)).toHaveLength(5);
+    expect(html).not.toContain('player-seat--folded');
+    expect(html).not.toContain(NAMES[2]);
   });
 });

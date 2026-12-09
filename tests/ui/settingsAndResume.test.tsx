@@ -147,12 +147,14 @@ describe('pause, leave, settings and resume flows', () => {
   });
 
   it('persists settings and prefers an unfinished snapshot on startup', async () => {
-    useSettingsStore.getState().updateSettings({ soundEnabled: false, aiSpeed: '2X' });
+    useSettingsStore.getState().updateSettings({ soundEnabled: false, aiSpeed: '2X', tableTheme: 'FELT' });
     await useSettingsStore.getState().save();
     useSettingsStore.setState(DEFAULT_SETTINGS);
     await useSettingsStore.getState().load();
     expect(useSettingsStore.getState().soundEnabled).toBe(false);
     expect(useSettingsStore.getState().aiSpeed).toBe('2X');
+    expect(useSettingsStore.getState().tableTheme).toBe('FELT');
+    expect(DEFAULT_SETTINGS.tableTheme).toBe('MINIMAL');
     const career = createCareer('玩家');
     const snapshot = { saveVersion: 1 as const, savedAt: '2026-09-30T00:00:00.000Z', state: { handId: 'h1', street: 'FLOP' } as HandSnapshot['state'] };
     expect(getStartupDestination(career, snapshot)).toBe('GAME');

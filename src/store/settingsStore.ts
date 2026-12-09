@@ -15,6 +15,7 @@ export type SettingsState = {
   allInConfirmation: boolean;
   autoShowWinningHand: boolean;
   shortDeckNotice: boolean;
+  tableTheme: 'MINIMAL' | 'FELT';
 };
 
 export type SettingsStore = SettingsState & {
@@ -30,6 +31,7 @@ export const DEFAULT_SETTINGS: SettingsState = {
   allInConfirmation: true,
   autoShowWinningHand: true,
   shortDeckNotice: true,
+  tableTheme: 'MINIMAL',
 };
 
 export const useSettingsStore = create<SettingsStore>((set) => ({
