@@ -162,6 +162,7 @@ export function handSummary(state: GameState): HandSummary | null {
     : null;
   return {
     handId: state.handId,
+    handNumber: state.handNumber,
     matchType,
     tournamentId: matchType === 'MINI_TOURNAMENT' ? state.tournamentState?.tournamentId ?? state.sessionId : undefined,
     timestamp: state.handStartedAt ?? new Date().toISOString(),

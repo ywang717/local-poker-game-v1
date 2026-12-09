@@ -16,6 +16,8 @@ export type PotReview = {
 
 export type HandSummary = {
   handId: string;
+  /** Sequential number within the table session; absent from legacy records. */
+  handNumber?: number;
   /** Absent from legacy cash histories. Tournament chips are never cash profit. */
   matchType?: MatchType;
   tournamentId?: string;
@@ -61,6 +63,13 @@ export type HandSummary = {
   trueShowdown?: boolean;
   wonWithoutShowdown?: boolean;
 };
+
+/** Compact label for reviews and history lists: `第 N 手`, or a short legacy code. */
+export function formatHandLabel(hand: Pick<HandSummary, 'handId' | 'handNumber'>): string {
+  if (Number.isSafeInteger(hand.handNumber) && (hand.handNumber ?? 0) > 0) return `第 ${hand.handNumber} 手`;
+  if (!hand.handId.startsWith('hand-')) return hand.handId;
+  return `#${hand.handId.replace(/-/g, '').slice(-6).toUpperCase()}`;
+}
 
 export function appendHandHistory(history: readonly HandSummary[], entry: HandSummary): HandSummary[] {
   return [{
