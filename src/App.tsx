@@ -228,6 +228,9 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
   const requestLeave = useGameStore((state) => state.requestLeave);
   const loadSettings = useSettingsStore((state) => state.load);
   const animationSpeed = useSettingsStore((state) => state.animationSpeed);
+  const tableTheme = useSettingsStore((state) => state.tableTheme);
+  const updateSettings = useSettingsStore((state) => state.updateSettings);
+  const saveSettings = useSettingsStore((state) => state.save);
   const career = storeCareer ?? initialCareer ?? null;
   const game = storeGame ?? initialGame ?? null;
   const opponentModels = useMemo(() => buildPlayerModels(career?.handHistory ?? []), [career?.handHistory]);
@@ -504,6 +507,10 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
     setView('TOURNAMENT_RESULT');
   };
   const navigate = (next: AppView) => setView(next);
+  const toggleTableTheme = () => {
+    updateSettings({ tableTheme: tableTheme === 'FELT' ? 'MINIMAL' : 'FELT' });
+    void saveSettings();
+  };
   let content: React.ReactNode;
   if (view === 'HOME') content = <HomePage career={career} loadError={loadError} onContinue={() => setView(career ? 'CAREER' : 'HOME')} onNewCareer={startNewCareer} onNavigate={(next) => setView(next)} />;
   else if (view === 'CAREER' && career) content = <CareerPage career={career} onEnterTable={() => setView('TABLE_SELECT')} onEnterTournament={() => setView('TOURNAMENT_SELECT')} onViewTournamentCareer={() => { setStatisticsMatchType('MINI_TOURNAMENT'); setView('STATISTICS'); }} onNavigate={(next) => { if (next === 'STATISTICS') setStatisticsMatchType('CASH'); setView(next); }} />;
@@ -522,5 +529,5 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
   else if (view === 'HISTORY' && career) content = <HistoryPage career={career} />;
   else if (view === 'SETTINGS') content = <SettingsPage />;
   else content = <HomePage career={career} loadError={loadError} onContinue={() => setView('CAREER')} onNewCareer={startNewCareer} onNavigate={(next) => setView(next)} />;
-  return <div className="app-shell" onPointerDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} onKeyDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} style={{ '--color-bg': '#FFFFFF' } as React.CSSProperties}><header className="app-header"><button className="brand-button" disabled={Boolean(game)} onClick={() => navigate('HOME')}>本地德州扑克生涯</button><nav>{career && !game && <><button className="link-button" onClick={() => navigate('CAREER')}>生涯</button><button className="link-button" onClick={() => navigate('TABLE_SELECT')}>牌桌</button><button className="link-button" onClick={() => navigate('SETTINGS')}>设置</button></>}</nav></header>{loadError && view !== 'HOME' && <p className="load-error" role="alert">{loadError}</p>}{cashBuyInError && game && <p className="cash-buy-in-status cash-buy-in-status--error" role="alert">{cashBuyInError}</p>}{content}{pendingNewCareer !== null && <ConfirmDialog title="新建生涯？" description="新建生涯将清除当前进度，是否继续？" confirmLabel="新建生涯" cancelLabel="取消" tone="danger" onConfirm={() => completeNewCareer(pendingNewCareer)} onCancel={() => setPendingNewCareer(null)} />}</div>;
+  return <div className="app-shell" onPointerDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} onKeyDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} style={{ '--color-bg': '#FFFFFF' } as React.CSSProperties}><header className="app-header"><button className="brand-button" disabled={Boolean(game)} onClick={() => navigate('HOME')}>本地德州扑克生涯</button><nav>{game && <button type="button" className="link-button header-theme-toggle" data-testid="table-theme-toggle" aria-pressed={tableTheme === 'FELT'} aria-label={`切换牌桌样式，当前${tableTheme === 'FELT' ? '绿色桌布' : '纯白'}`} title="切换牌桌样式" onClick={toggleTableTheme}>桌布 {tableTheme === 'FELT' ? '绿色' : '纯白'}</button>}{career && !game && <><button className="link-button" onClick={() => navigate('CAREER')}>生涯</button><button className="link-button" onClick={() => navigate('TABLE_SELECT')}>牌桌</button><button className="link-button" onClick={() => navigate('SETTINGS')}>设置</button></>}</nav></header>{loadError && view !== 'HOME' && <p className="load-error" role="alert">{loadError}</p>}{cashBuyInError && game && <p className="cash-buy-in-status cash-buy-in-status--error" role="alert">{cashBuyInError}</p>}{content}{pendingNewCareer !== null && <ConfirmDialog title="新建生涯？" description="新建生涯将清除当前进度，是否继续？" confirmLabel="新建生涯" cancelLabel="取消" tone="danger" onConfirm={() => completeNewCareer(pendingNewCareer)} onCancel={() => setPendingNewCareer(null)} />}</div>;
 }

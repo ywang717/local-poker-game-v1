@@ -46,7 +46,7 @@ describe('responsive layout contract', () => {
 
   it('compacts the phone action bar without losing the primary controls', () => {
     expect(css).toMatch(/\.game-page \.action-panel\s*\{[^}]*padding:\s*6px 10px/);
-    expect(css).toMatch(/\.game-page \.quick-bets\s*\{\s*display:\s*none/);
+    expect(css).toMatch(/\.game-page \.quick-bets\s*\{\s*display:\s*flex/);
   });
 
   it('keeps quick bet controls large enough to tap', () => {
