@@ -132,7 +132,7 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
         {[[1 / 3, '1/3 底池'], [1 / 2, '1/2 底池'], [2 / 3, '2/3 底池'], [1, '1 倍底池']].map(([fraction, label]) => <button type="button" className="quick-bet" key={label as string} disabled={minAmount === null} onClick={() => quickBet(fraction as number)}>{label as string}</button>)}
       </div>
     </div>
-    <button className="button button--primary" aria-label="加注" title={raiseTitle} disabled={!submitRaise} onClick={submit}>加注{submitRaise && amount !== null ? `到 ${formatChips(amount)}` : ''}</button>
+    <button className="button button--primary" aria-label="加注" title={raiseTitle} disabled={!submitRaise} onClick={submit}>加注{submitRaise && amount !== null && <span className="raise-amount">到 {formatChips(amount)}</span>}</button>
     <button className="button button--dark" aria-label="全下" title="快捷键 A" disabled={!hasAllIn} onClick={requestAllIn}>全下 <small>ALL-IN</small></button>
     {showAllInConfirm && <ConfirmDialog
       title="确认全下？"

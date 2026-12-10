@@ -35,7 +35,7 @@ describe('responsive layout contract', () => {
     expect(css).toMatch(/\.game-page--active\s*\{[^}]*height:\s*auto/);
     expect(css).toMatch(/\.game-page--active\s*\{[^}]*overflow:\s*visible/);
     expect(css).toMatch(/\.game-page--active > \.action-panel\s*\{[^}]*position:\s*fixed/);
-    expect(css).toMatch(/\.game-page--active\s*\{[^}]*padding-bottom:\s*calc\(290px/);
+    expect(css).toMatch(/\.game-page--active\s*\{[^}]*padding-bottom:\s*calc\(200px/);
   });
 
   it('reveals every live player\'s hole cards at a phone showdown', () => {
@@ -47,6 +47,26 @@ describe('responsive layout contract', () => {
   it('compacts the phone action bar without losing the primary controls', () => {
     expect(css).toMatch(/\.game-page \.action-panel\s*\{[^}]*padding:\s*6px 10px/);
     expect(css).toMatch(/\.game-page \.quick-bets\s*\{\s*display:\s*flex/);
+  });
+
+  it('keeps the portrait phone action bar to one row of 44px controls with a 16px input', () => {
+    expect(css).toMatch(/@media \(max-width: 767px\) and \(orientation: portrait\) \{[\s\S]*?\.game-page--active \.action-panel > \.button\s*\{[^}]*flex:\s*1 1 0/);
+    expect(css).toMatch(/\.game-page--active \.raise-control input\[type="number"\]\s*\{[^}]*font-size:\s*16px/);
+    expect(css).toMatch(/\.game-page--active \.quick-bet\s*\{[^}]*min-height:\s*44px/);
+    expect(css).toMatch(/\.game-page--active \.raise-amount\s*\{\s*display:\s*none/);
+  });
+
+  it('compacts short portrait iPhones so the fixed bar clears the local seat', () => {
+    expect(css).toContain('@media (max-width: 767px) and (max-height: 520px) and (orientation: portrait)');
+    expect(css).toMatch(/\.player-seat--human\s*\{\s*min-height:\s*84px/);
+  });
+
+  it('keeps the header, felt and fixed bar inside iPhone safe areas', () => {
+    expect(css).toContain('env(safe-area-inset-left)');
+    expect(css).toContain('env(safe-area-inset-right)');
+    expect(css).toContain('env(safe-area-inset-top)');
+    expect(css).toContain('max(12px, env(safe-area-inset-right))');
+    expect(css).toContain('-webkit-text-size-adjust: 100%');
   });
 
   it('keeps quick bet controls large enough to tap', () => {
@@ -68,7 +88,12 @@ describe('responsive layout contract', () => {
   it('uses three compact seat columns and a top board in short landscape', () => {
     expect(landscapeRules).toMatch(/\.seat-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3/);
     expect(landscapeRules).toMatch(/\.table-center\s*\{[^}]*order:\s*-1/);
-    expect(landscapeRules).toMatch(/\.action-panel\s*\{[^}]*position:\s*sticky/);
+  });
+
+  it('pins a compact landscape action bar without trapping the felt in a short scroll box', () => {
+    expect(css).toMatch(/\.game-page--active > \.action-panel\s*\{[^}]*position:\s*fixed/);
+    expect(css).toMatch(/\.game-page--active > \.poker-table\s*\{[^}]*overflow:\s*visible/);
+    expect(css).toMatch(/\.game-page--active \.raise-slider\s*\{\s*display:\s*none/);
   });
 
   it('keeps folded seats and the slider on desktop, but hides them on phones', () => {
@@ -79,6 +104,11 @@ describe('responsive layout contract', () => {
   it('uses inline action text instead of floating pills on desktop seats', () => {
     expect(css).toMatch(/\.player-seat > \.action-badge \{ display: none; \}/);
     expect(css).toContain('.seat-action-text');
+  });
+
+  it('always shows the inline action amount beside the stack', () => {
+    expect(css).toMatch(/\.seat-meta\s*\{[^}]*display:\s*flex/);
+    expect(css).not.toContain('.seat-action-text__amount { display: none; }');
   });
 
   it('hides stale action badges over the pot and side-pot area', () => {
