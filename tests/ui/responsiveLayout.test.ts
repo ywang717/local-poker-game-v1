@@ -76,6 +76,16 @@ describe('responsive layout contract', () => {
     expect(css).toMatch(/\.game-page \.raise-slider\s*\{\s*display:\s*none/);
   });
 
+  it('keeps action badges inside the card on nine-handed desktop rings', () => {
+    expect(css).toMatch(/\.poker-table\[data-seats="9"\] \.player-seat > \.action-badge \{[^}]*top:\s*4px/);
+    expect(css).not.toContain('.poker-table[data-seats="9"] .player-seat > .action-badge { display: none; }');
+  });
+
+  it('hides stale action badges over the pot and side-pot area', () => {
+    expect(css).toContain('.poker-table[data-street="SETTLEMENT"] .player-seat > .action-badge { display: none; }');
+    expect(css).toContain('.poker-table[data-side-pots="true"] .player-seat > .action-badge { display: none; }');
+  });
+
   it('scales board cards and the action bar up on desktop', () => {
     expect(css).toMatch(/@media \(min-width: 1400px\) \{[\s\S]*?\.poker-table \.community-cards \.playing-card\s*\{[^}]*width:\s*64px/);
     expect(css).toMatch(/@media \(min-width: 1400px\) \{[\s\S]*?\.action-panel\s*\{[^}]*min-height:\s*116px/);

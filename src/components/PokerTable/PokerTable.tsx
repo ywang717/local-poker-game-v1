@@ -55,7 +55,7 @@ export function PokerTable({ game }: { game: GameState }) {
   const settled = game.street === 'SETTLEMENT';
   const humanActing = Boolean(human && !human.folded && game.actingSeat === human.seat);
   const streetLabel = ({ PRE_FLOP: '翻牌前', FLOP: '翻牌', TURN: '转牌', RIVER: '河牌', SHOWDOWN: '摊牌', SETTLEMENT: '结算' })[game.street];
-  return <main className="poker-table" aria-label="牌桌" data-street={game.street} data-seats={layout.length}>
+  return <main className="poker-table" aria-label="牌桌" data-street={game.street} data-seats={layout.length} data-side-pots={game.pots.length > 0 ? 'true' : undefined}>
     <div className="table-header">
       <span>{streetLabel}</span>
       <span>第 {game.handNumber} 手</span>

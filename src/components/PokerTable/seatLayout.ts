@@ -18,6 +18,9 @@ export type SeatPositionContext = {
 
 const RING_RADIUS_X = 44;
 const RING_RADIUS_Y = 35;
+// Nine-handed rings need three seats on each vertical side. Keep the top and
+// bottom seats at 15%/85% and spread the side seats so their cards do not touch.
+const NINE_HAND_Y = [85, 78, 53, 26, 15, 15, 26, 53, 78] as const;
 
 /**
  * Evenly spaced seats on an ellipse. Index 0 sits at the bottom centre (the
@@ -29,7 +32,7 @@ export function seatCoordinates(index: number, count: number): SeatPoint {
   const angle = Math.PI / 2 - (2 * Math.PI * index) / total;
   return {
     x: 50 + RING_RADIUS_X * Math.cos(angle),
-    y: 50 + RING_RADIUS_Y * Math.sin(angle),
+    y: total === 9 ? NINE_HAND_Y[index] : 50 + RING_RADIUS_Y * Math.sin(angle),
   };
 }
 
