@@ -3,6 +3,9 @@ import { createCard, createDeck } from '../../src/game/cards';
 import { createTable, startHand } from '../../src/game/gameEngine';
 import { advanceStreet, getLegalActions } from '../../src/game/betting';
 import { settleGameState } from '../../src/game/handSettlement';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { PokerTable } from '../../src/components/PokerTable/PokerTable';
 import type { GameState } from '../../src/game/gameState';
 
 function table() {
@@ -63,7 +66,8 @@ describe('sandbox win-all cheat', () => {
     expect(settled.state.pots[0].winnerPlayerIds).toEqual(['human']);
     expect(settled.result.totalAwarded).toBe(200);
     expect(settled.state.players.find((player) => player.id === 'human')!.stack).toBe(2_100);
-    expect(settled.evaluations.human.category).toBe('HIGH_CARD');
+    expect(settled.evaluations.human.category).toBe('ONE_PAIR');
+    expect(renderToStaticMarkup(createElement(PokerTable, { game: settled.state }))).toContain('一对');
   });
 
   it('keeps the real winner when the cheat is off', () => {

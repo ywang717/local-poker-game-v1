@@ -4,7 +4,7 @@ import type { CareerState } from './career/careerState';
 import { createDeck, shuffleDeck } from './game/cards';
 import { createTable, startHand } from './game/gameEngine';
 import { nextDealerSeat } from './game/dealer';
-import { evaluateHand } from './game/handEvaluator';
+import { compareEvaluations, evaluateHand } from './game/handEvaluator';
 import { settleGameState } from './game/handSettlement';
 import type { GameState, PlayerAction } from './game/gameState';
 import type { GameMode } from './game/rules';
@@ -157,9 +157,18 @@ export function handSummary(state: GameState): HandSummary | null {
   const effectiveStackBB = knownStacks && opponentStartingStacks.length > 0 && state.bigBlind > 0
     ? Math.min(initialPlayerStack!, Math.max(...opponentStartingStacks as number[])) / state.bigBlind
     : undefined;
-  const evaluation = !human.folded && state.communityCards.length >= 5
+  let evaluation = !human.folded && state.communityCards.length >= 5
     ? evaluateHand(human.holeCards, state.communityCards, state.mode)
     : null;
+  if (state.sandboxWinAll && evaluation) {
+    for (const player of state.players) {
+      if (player.folded || player.holeCards.length !== 2) continue;
+      try {
+        const candidate = evaluateHand(player.holeCards, state.communityCards, state.mode);
+        if (!evaluation || compareEvaluations(candidate, evaluation, state.mode) > 0) evaluation = candidate;
+      } catch { /* keep the real human evaluation */ }
+    }
+  }
   return {
     handId: state.handId,
     handNumber: state.handNumber,

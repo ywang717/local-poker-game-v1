@@ -1,5 +1,5 @@
 import { buildPotsWithRefunds } from './sidePot';
-import { evaluateHand, type HandEvaluation } from './handEvaluator';
+import { compareEvaluations, evaluateHand, type HandEvaluation } from './handEvaluator';
 import { settlePots, type SettlementResult } from './settlement';
 import { forceSettlementWinner } from './sandboxCheat';
 import type { GameState, PotState } from './gameState';
@@ -75,6 +75,16 @@ export function settleGameState(state: GameState): HandSettlement {
     for (const player of state.players) {
       if (!player.folded) evaluations[player.id] = evaluateHand(player.holeCards, state.communityCards, state.mode);
     }
+  }
+  const sandboxHuman = state.sandboxWinAll ? state.players.find((player) => player.isHuman && !player.folded) : undefined;
+  if (sandboxHuman && state.communityCards.length >= 5) {
+    // Sandbox: the human is shown as holding the strongest actual hand at the
+    // table, not a fabricated always-royal category.
+    let best: HandEvaluation | undefined;
+    for (const evaluation of Object.values(evaluations)) {
+      if (!best || compareEvaluations(evaluation, best, state.mode) > 0) best = evaluation;
+    }
+    if (best) evaluations[sandboxHuman.id] = { ...best };
   }
   const result = sandboxResult(state, settlePots(
     pots,
