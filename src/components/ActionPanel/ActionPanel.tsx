@@ -37,15 +37,6 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
     ? callRule.amount
     : Math.max(0, game.currentBet - (player?.streetContribution ?? 0));
   const potOdds = toCall > 0 ? toCall / (potAmount + toCall) : 0;
-  const startStack = game.handStartStacks?.[playerId];
-  const opponentStacks = game.players
-    .filter((entry) => entry.id !== playerId && !entry.folded)
-    .map((entry) => game.handStartStacks?.[entry.id])
-    .filter((stack): stack is number => typeof stack === 'number');
-  const effectiveStack = startStack !== undefined && opponentStacks.length > 0
-    ? Math.min(startStack, Math.max(...opponentStacks))
-    : player?.stack ?? 0;
-  const effectiveBb = game.bigBlind > 0 ? Math.round((effectiveStack / game.bigBlind) * 10) / 10 : 0;
   const clampRaise = (value: number): number | null => {
     if (minAmount === null) return null;
     return Math.max(minAmount, Math.min(maxAmount ?? minAmount, Math.round(value)));
@@ -103,7 +94,6 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
     <div className="action-summary" aria-label="行动摘要">
       {isActing ? <>
         <span className="action-summary__item">底池赔率 <strong>{Math.round(potOdds * 100)}%</strong></span>
-        <span className="action-summary__item">有效筹码 <strong>{effectiveBb.toLocaleString('zh-CN')}</strong> BB</span>
         {toCall > 0 && <span className="action-summary__item action-summary__call">跟注 <strong>{formatChips(toCall)}</strong></span>}
       </> : <span className="action-summary__waiting">等待 {actingPlayer?.name ?? '对手'} 行动</span>}
     </div>

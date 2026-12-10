@@ -90,8 +90,8 @@ describe('Chinese white minimal UI', () => {
     expect(acting).toContain('aria-label="行动摘要"');
     expect(acting).toContain('底池赔率');
     expect(acting).toContain('25%');
-    expect(acting).toContain('有效筹码');
-    expect(acting).toContain('<strong>10</strong> BB');
+    expect(acting).not.toMatch(/\d+ BB/);
+    expect(acting).not.toContain('有效筹码');
     expect(acting).toContain('轮到你行动');
     expect(acting).toContain('aria-live="polite"');
     const waiting = renderToStaticMarkup(<App initialCareer={createCareer('玩家')} initialView="GAME" initialGame={{ ...started, actingSeat: 1 }} />);

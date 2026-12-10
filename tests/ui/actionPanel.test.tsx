@@ -128,7 +128,7 @@ describe('cash buy-in dialog focus', () => {
 });
 
 describe('action panel summary and raise controls', () => {
-  it('shows the call amount, pot odds and effective stack', async () => {
+  it('shows the call amount and pot odds without a BB stack label', async () => {
     const game = headsUpGame();
     await act(async () => root.render(<ActionPanel game={game} playerId="human" onAction={() => undefined} />));
     const call = host.querySelector<HTMLButtonElement>('button[aria-label="跟注"]')!;
@@ -136,8 +136,7 @@ describe('action panel summary and raise controls', () => {
     const summary = host.querySelector('.action-summary')!;
     expect(summary.textContent).toContain('底池赔率');
     expect(summary.textContent).toContain('25%');
-    expect(summary.textContent).toContain('有效筹码');
-    expect(summary.textContent).toContain('100 BB');
+    expect(summary.textContent).not.toContain('BB');
     expect(summary.textContent).toContain('跟注 25');
   });
 

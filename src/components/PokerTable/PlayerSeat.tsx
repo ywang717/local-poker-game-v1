@@ -18,12 +18,6 @@ export type PlayerSeatProps = {
   handLabel?: string;
 };
 
-function formatBigBlinds(stack: number, bigBlind: number): string {
-  if (!Number.isFinite(bigBlind) || bigBlind <= 0) return '0';
-  const value = Math.round((stack / bigBlind) * 10) / 10;
-  return value.toLocaleString('zh-CN');
-}
-
 export function PlayerSeat({ game, player, point, latestAction, actionKey, showdown, isWinner, winningCardIds, handLabel }: PlayerSeatProps) {
   const position = positionLabelForSeat({
     players: game.players,
@@ -67,7 +61,7 @@ export function PlayerSeat({ game, player, point, latestAction, actionKey, showd
     <div className="avatar" aria-hidden="true">{player.name.slice(0, 1)}</div>
     <div className="seat-identity">
       <strong className="seat-name" title={player.name}>{player.name}</strong>
-      <span className="seat-meta" title={`筹码 ${player.stack.toLocaleString('zh-CN')}，${formatBigBlinds(player.stack, game.bigBlind)} BB`}><span className="seat-chips">{player.stack.toLocaleString('zh-CN')}</span><span className="seat-bb"> · {formatBigBlinds(player.stack, game.bigBlind)} BB</span></span>
+      <span className="seat-meta" title={`筹码 ${player.stack.toLocaleString('zh-CN')}`}><span className="seat-chips">{player.stack.toLocaleString('zh-CN')}</span></span>
       {player.streetContribution > 0 && <span className="seat-contribution">本轮下注 {player.streetContribution.toLocaleString('zh-CN')}</span>}
     </div>
     <div className="seat-badges">
