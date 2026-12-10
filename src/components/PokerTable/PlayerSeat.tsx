@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import type { ActionRecord, GameState, PlayerState } from '../../game/gameState';
 import { PlayingCard } from '../PlayingCard/PlayingCard';
 import { PlayerActionBadge } from '../PlayerActionBadge/PlayerActionBadge';
+import { presentPlayerAction } from '../../game/actionPresentation';
 import { positionLabelForSeat, type SeatPoint } from './seatLayout';
 
 export type PlayerSeatProps = {
@@ -43,6 +44,7 @@ export function PlayerSeat({ game, player, point, latestAction, actionKey, showd
     player.allIn && !player.folded ? 'player-seat--all-in' : '',
     isWinner ? 'player-seat--winner' : '',
   ].filter(Boolean).join(' ');
+  const actionPresentation = latestAction ? presentPlayerAction(latestAction) : null;
   const ariaLabel = [
     player.name,
     `筹码 ${player.stack.toLocaleString('zh-CN')}`,
@@ -61,7 +63,7 @@ export function PlayerSeat({ game, player, point, latestAction, actionKey, showd
     <div className="avatar" aria-hidden="true">{player.name.slice(0, 1)}</div>
     <div className="seat-identity">
       <strong className="seat-name" title={player.name}>{player.name}</strong>
-      <span className="seat-meta" title={`筹码 ${player.stack.toLocaleString('zh-CN')}`}><span className="seat-chips">{player.stack.toLocaleString('zh-CN')}</span></span>
+      <span className="seat-meta" title={`筹码 ${player.stack.toLocaleString('zh-CN')}`}><span className="seat-chips">{player.stack.toLocaleString('zh-CN')}</span>{actionPresentation && !player.folded && <span className="seat-action-text"> · {actionPresentation.label}{actionPresentation.amountLabel && ` ${actionPresentation.amountLabel}`}</span>}</span>
       {player.streetContribution > 0 && <span className="seat-contribution">本轮下注 {player.streetContribution.toLocaleString('zh-CN')}</span>}
     </div>
     <div className="seat-badges">

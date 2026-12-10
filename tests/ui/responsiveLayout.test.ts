@@ -76,9 +76,9 @@ describe('responsive layout contract', () => {
     expect(css).toMatch(/\.game-page \.raise-slider\s*\{\s*display:\s*none/);
   });
 
-  it('keeps action badges inside the card on nine-handed desktop rings', () => {
-    expect(css).toMatch(/\.poker-table\[data-seats="9"\] \.player-seat > \.action-badge \{[^}]*top:\s*4px/);
-    expect(css).not.toContain('.poker-table[data-seats="9"] .player-seat > .action-badge { display: none; }');
+  it('uses inline action text instead of floating pills on desktop seats', () => {
+    expect(css).toMatch(/\.player-seat > \.action-badge \{ display: none; \}/);
+    expect(css).toContain('.seat-action-text');
   });
 
   it('hides stale action badges over the pot and side-pot area', () => {
