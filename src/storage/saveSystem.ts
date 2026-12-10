@@ -216,6 +216,8 @@ export async function saveSettings(settings: SettingsState): Promise<void> {
     autoShowWinningHand: settings.autoShowWinningHand,
     shortDeckNotice: settings.shortDeckNotice,
     tableTheme: settings.tableTheme === 'FELT' ? 'FELT' : 'MINIMAL',
+    sandboxPerHand: settings.sandboxPerHand === true,
+    sandboxWinAll: settings.sandboxWinAll === true,
   };
   await rotateAndWrite('settings', persisted);
 }
@@ -228,6 +230,8 @@ export async function loadSettings(): Promise<SettingsState | null> {
       const persisted = clone(candidate) as SettingsState;
       // Older saves predate the table theme; keep the minimal white table by default.
       persisted.tableTheme = persisted.tableTheme === 'FELT' ? 'FELT' : 'MINIMAL';
+      persisted.sandboxPerHand = persisted.sandboxPerHand === true;
+      persisted.sandboxWinAll = persisted.sandboxWinAll === true;
       return persisted;
     }
   }

@@ -1,0 +1,9 @@
+/* Explicit local-only settings sandbox controls. */
+.sandbox-panel { margin-top: 18px; padding: 14px; border: 1px solid #F0C9C6; border-radius: 12px; background: #FFF8F7; }
+.sandbox-panel h3 { margin: 0 0 4px; color: #A02C2C; font-size: 16px; }
+.sandbox-panel label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; color: #444444; font-size: 13px; }
+.sandbox-panel .button { margin-top: 4px; }
+.sandbox-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sandbox-active { margin: 8px 0 0; color: #A02C2C; font-size: 12px; font-weight: 600; }
+.sandbox-message { margin: 8px 0 0; color: #666666; font-size: 12px; }
+.sandbox-badge { margin-left: 4px; padding: 2px 6px; border: 1px solid #F0C9C6; border-radius: 999px; background: #FFF8F7; color: #A02C2C; font-size: 11px; font-weight: 700; }

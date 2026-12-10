@@ -109,12 +109,15 @@ function validateDeck(state: GameState, deck: readonly ReturnType<typeof createD
   if (deck.length !== expected || new Set(deck.map((card) => card.id)).size !== deck.length) throw new Error('Deck does not match the selected mode');
 }
 
-export function startHand(state: GameState, deck: readonly ReturnType<typeof createDeck>[number][]): GameState {
+export type StartHandOptions = { sandboxWinAll?: boolean };
+
+export function startHand(state: GameState, deck: readonly ReturnType<typeof createDeck>[number][], options: StartHandOptions = {}): GameState {
   validateDeck(state, deck);
   const next: GameState = {
     ...state,
     handId: handIdFor(state),
     handStartedAt: new Date().toISOString(),
+    sandboxWinAll: options.sandboxWinAll === true,
     handStartStacks: Object.fromEntries(state.players.map(player => [player.id, player.stack])),
     handNumber: state.handNumber + 1,
     street: 'PRE_FLOP',

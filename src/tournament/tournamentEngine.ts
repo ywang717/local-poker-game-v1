@@ -62,7 +62,7 @@ function statePlayersForHand(state: TournamentState): TournamentPlayer[] {
 }
 
 /** Start one hand using current blinds and the immutable entry-level AI setting. */
-export function startTournamentHand(state: TournamentState, rng: RandomSource = Math.random): GameState {
+export function startTournamentHand(state: TournamentState, rng: RandomSource = Math.random, options: { sandboxWinAll?: boolean } = {}): GameState {
   const players = statePlayersForHand(state);
   const occupied = new Set(players.map((player) => player.seat));
   const dealerSeat = occupied.has(state.dealerSeat) ? state.dealerSeat : nextDealerSeat(6, state.dealerSeat, occupied);
@@ -77,7 +77,7 @@ export function startTournamentHand(state: TournamentState, rng: RandomSource = 
   table.tournamentHandsAtLevel = state.handsAtLevel;
   table.tournamentPlayersRemaining = state.players.length;
   table.tournamentState = structuredClone(state);
-  return startHand(table, shuffleDeck(createDeck(state.mode), rng));
+  return startHand(table, shuffleDeck(createDeck(state.mode), rng), options);
 }
 
 function assertSettlementGame(game: GameState): void {

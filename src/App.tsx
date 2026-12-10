@@ -114,7 +114,7 @@ export function createNextHand(current: GameState): GameState {
     stack: player.isHuman ? player.stack : player.stack > 0 ? player.stack : level.buyIn,
   }));
   const table = createTable({ mode: current.mode, tableSize: current.tableSize, smallBlind: current.smallBlind, bigBlind: current.bigBlind, dealerSeat: nextDealer, players, sessionId: current.sessionId, matchType: current.matchType, tableLevel: current.tableLevel, session: current.session });
-  const next = startHand(table, shuffleDeck(createDeck(current.mode)));
+  const next = startHand(table, shuffleDeck(createDeck(current.mode)), { sandboxWinAll: useSettingsStore.getState().sandboxWinAll });
   next.handNumber = current.handNumber + 1;
   return next;
 }
@@ -293,6 +293,7 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
     const summary = handSummary(tableState);
     if (summary && useCareerStore.getState().career) {
       recordHand(summary);
+      if (useSettingsStore.getState().sandboxPerHand) useCareerStore.getState().grantSandboxFunds(30_000);
       if (summary.playerNet > 0) playGameSound('win', () => useSettingsStore.getState().soundEnabled);
       recordedSettlement.current = tableState.handId;
     }
@@ -366,12 +367,12 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
     const aiNames = selectAiNames(tableSize - 1);
     const players = Array.from({ length: tableSize }, (_, seat) => seat === 0 ? human : { id: `ai-${seat}`, name: aiNames[seat - 1], seat, stack: buyInResult.level.buyIn });
     const table = createTable({ mode, tableSize, smallBlind: buyInResult.level.smallBlind, bigBlind: buyInResult.level.bigBlind, players, dealerSeat: 0, sessionId: buyInResult.sessionId, matchType: 'CASH', tableLevel: level });
-    setGame(startHand(table, shuffleDeck(createDeck(mode))));
+    setGame(startHand(table, shuffleDeck(createDeck(mode)), { sandboxWinAll: useSettingsStore.getState().sandboxWinAll }));
     setView('GAME');
   };
   const enterMiniTournament = (mode: GameMode, level: TableLevelId) => {
     const tournament = enterTournament(mode, level);
-    const hand = startTournamentHand(tournament);
+    const hand = startTournamentHand(tournament, Math.random, { sandboxWinAll: useSettingsStore.getState().sandboxWinAll });
     setTournamentResult(null);
     setGame({ ...hand, tournamentState: tournament });
     setView('GAME');
@@ -409,7 +410,7 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
         setView('TOURNAMENT_RESULT');
         return;
       }
-      const nextHand = startTournamentHand(advanced);
+      const nextHand = startTournamentHand(advanced, Math.random, { sandboxWinAll: useSettingsStore.getState().sandboxWinAll });
       const nextGame = { ...nextHand, tournamentState: advanced };
       nextCareer = useCareerStore.getState().career;
       if (!nextCareer) return;
@@ -524,11 +525,11 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
     const previousHand = game.matchType === 'MINI_TOURNAMENT'
       ? career?.handHistory.find((entry) => entry.tournamentId === game.tournamentState?.tournamentId) ?? null
       : career?.handHistory[0] ?? null;
-    content = <GamePage game={game} tournament={game.tournamentState} matchType={game.matchType ?? game.session?.matchType ?? 'CASH'} tableLevel={currentLevel} currentFunds={career?.currentFunds ?? 0} pendingCashBuyIn={activePending} onBuyIn={requestTableBuyIn} onCancelBuyIn={cancelTableBuyIn} onZeroStackRebuy={() => chooseZeroStack('REBUY')} onFastSimulate={fastSimulateTournament} onExitTournament={exitTournamentSpectator} opponentModels={opponentModels} previousHand={previousHand} paused={paused} leaveRequested={leaveRequested} canContinue={Boolean(game.street === 'SETTLEMENT' && ((game.matchType === 'MINI_TOURNAMENT') || game.players.find((player) => player.isHuman)?.stack || activePending))} onContinue={continueHand} onLeave={handleLeave} onPause={togglePause} onAction={(playerId, action: PlayerAction) => { dispatchAction(playerId, action); }} />;
+    content = <GamePage game={game} tournament={game.tournamentState} matchType={game.matchType ?? game.session?.matchType ?? 'CASH'} tableLevel={currentLevel} currentFunds={career?.currentFunds ?? 0} pendingCashBuyIn={activePending} onBuyIn={requestTableBuyIn} onCancelBuyIn={cancelTableBuyIn} onZeroStackRebuy={() => chooseZeroStack('REBUY')} onFastSimulate={fastSimulateTournament} onExitTournament={exitTournamentSpectator} opponentModels={opponentModels} previousHand={previousHand} paused={paused} leaveRequested={leaveRequested} canContinue={Boolean(game.street === 'SETTLEMENT' && ((game.matchType === 'MINI_TOURNAMENT') || game.players.find((player) => player.isHuman)?.stack || activePending))} onContinue={continueHand} onLeave={handleLeave} onPause={togglePause} onAction={(playerId, action: PlayerAction) => { dispatchAction(playerId, action); }} sandboxWinAll={useSettingsStore.getState().sandboxWinAll} />;
   }
   else if (view === 'STATISTICS' && career) content = <StatisticsPage career={career} initialMatchType={statisticsMatchType} />;
   else if (view === 'HISTORY' && career) content = <HistoryPage career={career} />;
-  else if (view === 'SETTINGS') content = <SettingsPage />;
+  else if (view === 'SETTINGS') content = <SettingsPage onSandboxCredit={() => useCareerStore.getState().grantSandboxFunds(3_000_000)} />;
   else content = <HomePage career={career} loadError={loadError} onContinue={() => setView('CAREER')} onNewCareer={startNewCareer} onNavigate={(next) => setView(next)} />;
   return <div className="app-shell" onPointerDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} onKeyDown={() => unlockGameAudio(useSettingsStore.getState().soundEnabled)} style={{ '--color-bg': '#FFFFFF' } as React.CSSProperties}><header className="app-header"><button className="brand-button" disabled={Boolean(game)} onClick={() => navigate('HOME')}>本地德州扑克生涯</button><nav>{game && <button type="button" className="link-button header-theme-toggle" data-testid="table-theme-toggle" aria-pressed={tableTheme === 'FELT'} aria-label={`切换牌桌样式，当前${tableTheme === 'FELT' ? '绿色桌布' : '纯白'}`} title="切换牌桌样式" onClick={toggleTableTheme}>桌布 {tableTheme === 'FELT' ? '绿色' : '纯白'}</button>}{career && !game && <><button className="link-button" onClick={() => navigate('CAREER')}>生涯</button><button className="link-button" onClick={() => navigate('TABLE_SELECT')}>牌桌</button><button className="link-button" onClick={() => navigate('SETTINGS')}>设置</button></>}</nav></header>{loadError && view !== 'HOME' && <p className="load-error" role="alert">{loadError}</p>}{cashBuyInError && game && <p className="cash-buy-in-status cash-buy-in-status--error" role="alert">{cashBuyInError}</p>}{content}{pendingNewCareer !== null && <ConfirmDialog title="新建生涯？" description="新建生涯将清除当前进度，是否继续？" confirmLabel="新建生涯" cancelLabel="取消" tone="danger" onConfirm={() => completeNewCareer(pendingNewCareer)} onCancel={() => setPendingNewCareer(null)} />}</div>;
 }

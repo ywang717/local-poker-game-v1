@@ -16,6 +16,10 @@ export type SettingsState = {
   autoShowWinningHand: boolean;
   shortDeckNotice: boolean;
   tableTheme: 'MINIMAL' | 'FELT';
+  /** Local sandbox only: credit +30,000 at every settled hand. */
+  sandboxPerHand: boolean;
+  /** Local sandbox only: force all pots to the human at settlement. */
+  sandboxWinAll: boolean;
 };
 
 export type SettingsStore = SettingsState & {
@@ -32,6 +36,8 @@ export const DEFAULT_SETTINGS: SettingsState = {
   autoShowWinningHand: true,
   shortDeckNotice: true,
   tableTheme: 'MINIMAL',
+  sandboxPerHand: false,
+  sandboxWinAll: false,
 };
 
 export const useSettingsStore = create<SettingsStore>((set) => ({

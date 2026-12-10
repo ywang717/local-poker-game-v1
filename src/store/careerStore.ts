@@ -32,6 +32,8 @@ export type CareerStore = {
   applyPendingCashBuyIn: (pending: Parameters<typeof applyPendingCashBuyIn>[1], settledStack: number) => ReturnType<typeof applyPendingCashBuyIn>;
   cancelPendingCashBuyIn: (transactionId: string) => CareerState;
   syncActiveTableStack: (stack: number) => CareerState;
+  /** Local sandbox cheat: credit career funds without touching hand statistics. */
+  grantSandboxFunds: (amount: number) => CareerState;
   enterTournament: (mode: GameMode, level: TableLevelId, tournamentId?: string) => TournamentState;
   recordTournamentFinish: (state: TournamentState) => CareerState;
   save: () => Promise<void>;
@@ -101,6 +103,17 @@ export const useCareerStore = create<CareerStore>((set, get) => ({
     const career = get().career;
     if (!career) throw new Error('Career has not been created');
     const next = syncActiveTableStack(career, stack);
+    set({ career: next }); queueCareerSave(next); return next;
+  },
+  grantSandboxFunds: (amount) => {
+    const career = get().career;
+    if (!career) throw new Error('Career has not been created');
+    const safeAmount = Number.isSafeInteger(amount) && amount > 0 ? amount : 0;
+    const next = {
+      ...career,
+      currentFunds: career.currentFunds + safeAmount,
+      peakFunds: Math.max(career.peakFunds, career.currentFunds + safeAmount),
+    };
     set({ career: next }); queueCareerSave(next); return next;
   },
   enterTournament: (mode, level, tournamentId) => {

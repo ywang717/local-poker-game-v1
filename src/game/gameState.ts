@@ -116,6 +116,8 @@ export type GameState = {
   /** Compact analysis metadata captured before blinds are posted. */
   handStartStacks?: Record<string, number>;
   handStartedAt?: string;
+  /** Local sandbox: force all pots to the human at settlement. */
+  sandboxWinAll?: boolean;
   smallBlindSeat: number | null;
   bigBlindSeat: number | null;
   street: Street;

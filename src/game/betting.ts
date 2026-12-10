@@ -67,7 +67,7 @@ export function getLegalActions(state: GameState, playerId: string): LegalAction
   if (state.street === 'SHOWDOWN' || state.street === 'SETTLEMENT') return [];
   const toCall = Math.max(0, state.currentBet - player.streetContribution);
   const onlyActionablePlayer = shouldRunout(state) && !isShortBigBlindDecision(state, player);
-  const actions: LegalAction[] = [{ kind: 'fold' }];
+  const actions: LegalAction[] = state.sandboxWinAll && player.isHuman ? [] : [{ kind: 'fold' }];
   if (toCall > 0) actions.push({ kind: 'call', amount: Math.min(toCall, player.stack) });
   else actions.push({ kind: 'check' });
   const maxAmount = player.streetContribution + player.stack;
