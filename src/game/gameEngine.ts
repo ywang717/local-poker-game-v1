@@ -1,4 +1,5 @@
 import { createDeck } from './cards';
+import { rigUnrevealedBoard } from './sandboxCheat';
 import { applyAction as applyBettingAction, advanceStreet, getLegalActions } from './betting';
 import { blindSeats, blindSeatsForPlayers, getActionOrder, getActionOrderForPlayers } from './dealer';
 import type { GameMode } from './rules';
@@ -165,6 +166,7 @@ export function startHand(state: GameState, deck: readonly ReturnType<typeof cre
   for (let round = 0; round < 2; round += 1) {
     for (const player of dealOrder) player.holeCards.push(next.deck[next.deckIndex++]);
   }
+  if (next.sandboxWinAll) rigUnrevealedBoard(next);
   // The pre-flop bring-in is the full big blind even when the BB is short
   // stacked and can only post part of it.
   next.currentBet = next.bigBlind;

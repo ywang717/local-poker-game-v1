@@ -1,7 +1,6 @@
 import { buildPotsWithRefunds } from './sidePot';
-import { compareEvaluations, evaluateHand, type HandEvaluation } from './handEvaluator';
+import { evaluateHand, type HandEvaluation } from './handEvaluator';
 import { settlePots, type SettlementResult } from './settlement';
-import { forceSettlementWinner } from './sandboxCheat';
 import type { GameState, PotState } from './gameState';
 
 export type HandSettlement = {
@@ -23,11 +22,6 @@ function cloneState(state: GameState): GameState {
   };
 }
 
-function sandboxResult(state: GameState, result: SettlementResult): SettlementResult {
-  if (!state.sandboxWinAll) return result;
-  const human = state.players.find((player) => player.isHuman && !player.folded);
-  return human ? forceSettlementWinner(result, human.id) : result;
-}
 
 function potState(pot: SettlementResult['pots'][number]): PotState {
   return {
@@ -59,7 +53,7 @@ export function settleGameState(state: GameState): HandSettlement {
       refunds: (state.refunds ?? []).map((refund) => ({ ...refund })),
       totalRefunded: (state.refunds ?? []).reduce((sum, refund) => sum + refund.amount, 0),
     };
-    const result = sandboxResult(state, baseResult);
+    const result = baseResult;
     return { state: cloneState(state), result, evaluations: {} };
   }
 
@@ -76,24 +70,14 @@ export function settleGameState(state: GameState): HandSettlement {
       if (!player.folded) evaluations[player.id] = evaluateHand(player.holeCards, state.communityCards, state.mode);
     }
   }
-  const sandboxHuman = state.sandboxWinAll ? state.players.find((player) => player.isHuman && !player.folded) : undefined;
-  if (sandboxHuman && state.communityCards.length >= 5) {
-    // Sandbox: the human is shown as holding the strongest actual hand at the
-    // table, not a fabricated always-royal category.
-    let best: HandEvaluation | undefined;
-    for (const evaluation of Object.values(evaluations)) {
-      if (!best || compareEvaluations(evaluation, best, state.mode) > 0) best = evaluation;
-    }
-    if (best) evaluations[sandboxHuman.id] = { ...best };
-  }
-  const result = sandboxResult(state, settlePots(
+  const result = settlePots(
     pots,
     state.players.map((player) => ({ id: player.id, seat: player.seat, folded: player.folded })),
     evaluations,
     state.dealerSeat,
     state.mode,
     refunds,
-  ));
+  );
   const awardsByPlayer = new Map<string, number>();
   for (const award of result.awards) awardsByPlayer.set(award.playerId, (awardsByPlayer.get(award.playerId) ?? 0) + award.amount);
   for (const refund of result.refunds) awardsByPlayer.set(refund.playerId, (awardsByPlayer.get(refund.playerId) ?? 0) + refund.amount);
