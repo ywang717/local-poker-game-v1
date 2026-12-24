@@ -5,5 +5,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     setupFiles: ['./src/test/setup.ts'],
+    exclude: [
+      '.audit-evidence/**',
+      'node_modules/**',
+      'dist/**',
+    ],
   },
 });
