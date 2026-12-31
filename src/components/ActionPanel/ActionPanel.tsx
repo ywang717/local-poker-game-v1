@@ -50,8 +50,14 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
     setAmount(Math.max(minAmount, Math.min(maxAmount, base)));
   };
   const submit = () => {
-    if (!raiseRule || minAmount === null || amount === null) return;
+    if (!raiseRule || !submitRaise || amount === null) return;
+    if (amount === maxAmount) return requestAllIn();
     onAction({ kind: raiseRule.kind, amount });
+  };
+  const submitCall = () => {
+    if (!hasCall) return;
+    if (toCall === player?.stack) return requestAllIn();
+    onAction({ kind: 'call' });
   };
   const requestAllIn = () => {
     if (!hasAllIn) return;
@@ -63,7 +69,7 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return;
-      if (showAllInConfirm) return;
+      if (showAllInConfirm || document.querySelector('[aria-modal="true"]')) return;
       const key = event.key.toLowerCase();
       if (key === 'f' && hasFold) {
         event.preventDefault();
@@ -71,7 +77,7 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
       } else if (key === 'c') {
         if (hasCall) {
           event.preventDefault();
-          onAction({ kind: 'call' });
+          submitCall();
         } else if (hasCheck) {
           event.preventDefault();
           onAction({ kind: 'check' });
@@ -99,7 +105,7 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
     </div>
     <button className="button button--secondary" disabled={!hasFold} title="快捷键 F" onClick={() => onAction({ kind: 'fold' })}>弃牌</button>
     <button className="button button--muted" disabled={!hasCheck} title="快捷键 C" onClick={() => onAction({ kind: 'check' })}>过牌</button>
-    <button className="button button--muted" aria-label="跟注" disabled={!hasCall} title="快捷键 C" onClick={() => onAction({ kind: 'call' })}>跟注{toCall > 0 ? ` ${formatChips(toCall)}` : ''}</button>
+    <button className="button button--muted" aria-label="跟注" disabled={!hasCall} title="快捷键 C" onClick={submitCall}>跟注{toCall > 0 ? ` ${formatChips(toCall)}` : ''}</button>
     <div className="raise-control">
       <div className="raise-control__header">
         <label htmlFor={amountInputId}>下注金额</label>
@@ -114,7 +120,12 @@ export function ActionPanel({ game, playerId, onAction }: { game: GameState; pla
         max={maxAmount ?? 0}
         value={amount ?? ''}
         onChange={(event) => setAmount(event.target.value === '' ? null : Number(event.target.value))}
-        onKeyDown={(event) => { if (event.key === 'Enter' && submitRaise) submit(); }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || !submitRaise || event.nativeEvent.isComposing) return;
+          // Focus moves to Cancel when the dialog opens. Do not click it with this Enter.
+          event.preventDefault();
+          submit();
+        }}
       />
       <input
         id={sliderId}

@@ -7,6 +7,7 @@ import { createCareer } from '../../src/career/careerService';
 import { createDeck } from '../../src/game/cards';
 import { createTable, startHand } from '../../src/game/gameEngine';
 import { useCareerStore } from '../../src/store/careerStore';
+import { useSettingsStore } from '../../src/store/settingsStore';
 import { useGameStore } from '../../src/store/gameStore';
 import { resetStorageForTests } from '../../src/storage/saveSystem';
 import { GamePage } from '../../src/pages/Game/GamePage';
@@ -49,6 +50,21 @@ afterEach(async () => {
 });
 
 describe('cash buy-in table UI', () => {
+  it('credits the per-hand sandbox bonus only once across settlement reloads', async () => {
+    const game = { ...cashGame(), street: 'SETTLEMENT' as const };
+    useSettingsStore.setState({ sandboxPerHand: true });
+    try {
+      await mount(game);
+      expect(useCareerStore.getState().career?.currentFunds).toBe(40_000);
+      await act(async () => roots.pop()!.unmount());
+      await mount(game);
+      expect(useCareerStore.getState().career?.currentFunds).toBe(40_000);
+      expect(useCareerStore.getState().career?.handHistory).toHaveLength(1);
+    } finally {
+      useSettingsStore.setState({ sandboxPerHand: false });
+    }
+  });
+
   it('orders the cash toolbar as pause, buy-in, leave and hides buy-in for tournaments', async () => {
     const host = await mount();
     const labels = [...host.querySelectorAll('.game-toolbar button')].map((button) => button.textContent);
@@ -115,7 +131,7 @@ describe('cash buy-in table UI', () => {
     const host = await mount(game);
     expect(useGameStore.getState().game?.players[0].handContribution).toBe(game.players[0].handContribution);
     await act(async () => host.querySelector<HTMLButtonElement>('.settlement-controls .button--primary')!.click());
-    await vi.waitFor(() => expect(useGameStore.getState().game?.street).toBe('PRE_FLOP'));
+    await act(async () => { await vi.waitFor(() => expect(useGameStore.getState().game?.street).toBe('PRE_FLOP')); });
     expect(useGameStore.getState().game?.handNumber).toBe(game.handNumber + 1);
     expect(useGameStore.getState().game?.players.find((player) => player.isHuman)?.stack).toBe(2_425);
   });
@@ -147,7 +163,7 @@ describe('cash buy-in table UI', () => {
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="cash-buy-in-confirm"]')!.click());
     expect(host.querySelector('[data-testid="zero-stack-continue"]')).not.toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="zero-stack-continue"]')!.click());
-    await vi.waitFor(() => expect(useGameStore.getState().game?.street).toBe('PRE_FLOP'));
+    await act(async () => { await vi.waitFor(() => expect(useGameStore.getState().game?.street).toBe('PRE_FLOP')); });
     expect(useGameStore.getState().game?.street).toBe('PRE_FLOP');
     expect(useGameStore.getState().game?.players.find((player) => player.isHuman)?.stack).toBe(1_200);
     expect(useCareerStore.getState().career?.pendingCashBuyIns[0].status).toBe('APPLIED');

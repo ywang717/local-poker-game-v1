@@ -292,8 +292,7 @@ export function App({ initialCareer, initialGame, initialView }: { initialCareer
     if (tableState.street !== 'SETTLEMENT' || !tableState.handId || recordedSettlement.current === tableState.handId) return;
     const summary = handSummary(tableState);
     if (summary && useCareerStore.getState().career) {
-      recordHand(summary);
-      if (useSettingsStore.getState().sandboxPerHand) useCareerStore.getState().grantSandboxFunds(30_000);
+      recordHand(summary, useSettingsStore.getState().sandboxPerHand);
       if (summary.playerNet > 0) playGameSound('win', () => useSettingsStore.getState().soundEnabled);
       recordedSettlement.current = tableState.handId;
     }

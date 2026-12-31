@@ -32,7 +32,7 @@ export function GamePage({ game, tournament, onAction, onPause, onLeave, onConti
   useEffect(() => {
     // Phone layouts scroll the felt with the page; entering a table from the
     // buy-in button must not leave the player halfway down the table.
-    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+    if (typeof window !== 'undefined' && (window.scrollX || window.scrollY)) window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {

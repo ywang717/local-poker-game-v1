@@ -170,6 +170,13 @@ export function startHand(state: GameState, deck: readonly ReturnType<typeof cre
   // The pre-flop bring-in is the full big blind even when the BB is short
   // stacked and can only post part of it.
   next.currentBet = next.bigBlind;
+  // Heads-up, a short blind has no side-pot opponent. Only the unmatched
+  // part of the actual blind can require a call.
+  if (activePlayers.length === 2 && activePlayers.some(player => player.allIn)) {
+    next.currentBet = Math.max(...activePlayers.map(player => player.streetContribution));
+    const remaining = activePlayers.find(player => !player.allIn);
+    if (!remaining || remaining.streetContribution >= next.currentBet) return advanceStreet(next);
+  }
   // The forced big-blind bring-in is the baseline for cumulative short raises.
   next.lastFullRaiseTo = next.currentBet;
   next.actingSeat = (!dynamicSeats || activePlayers.length === next.tableSize

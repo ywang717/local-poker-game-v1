@@ -26,7 +26,7 @@ export type CareerStore = {
   createNewCareer: (nickname: string) => CareerState;
   buyIn: (level: TableLevelId) => ReturnType<typeof buyIn>;
   leaveTable: (tableStack: number) => CareerState;
-  recordHand: (summary: HandSummary) => CareerState;
+  recordHand: (summary: HandSummary, sandboxPerHand?: boolean) => CareerState;
   applyBankruptcy: () => CareerState;
   requestCashBuyIn: (session: MatchSession, targetStack: number) => ReturnType<typeof requestCashBuyIn>;
   applyPendingCashBuyIn: (pending: Parameters<typeof applyPendingCashBuyIn>[1], settledStack: number) => ReturnType<typeof applyPendingCashBuyIn>;
@@ -65,10 +65,10 @@ export const useCareerStore = create<CareerStore>((set, get) => ({
     queueCareerSave(next);
     return next;
   },
-  recordHand: (summary) => {
+  recordHand: (summary, sandboxPerHand) => {
     const career = get().career;
     if (!career) throw new Error('Career has not been created');
-    const next = recordHand(career, summary);
+    const next = recordHand(career, summary, sandboxPerHand);
     set({ career: next });
     queueCareerSave(next);
     return next;

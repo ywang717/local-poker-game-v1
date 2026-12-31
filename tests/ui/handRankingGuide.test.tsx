@@ -50,6 +50,7 @@ describe('牌型大小提示', () => {
     const dialog = host.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain('同花大于葫芦');
     expect(dialog?.textContent).toContain('A-6-7-8-9');
+    expect(dialog?.textContent).toContain('只有公共牌中的 A');
     const ranking = [...dialog!.querySelectorAll('.hand-ranking-list li strong')].map((item) => item.textContent);
     expect(ranking.indexOf('同花')).toBeLessThan(ranking.indexOf('葫芦'));
   });

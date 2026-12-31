@@ -23,7 +23,7 @@ export function HandRankingGuide({ mode, onClose }: { mode: GameMode; onClose: (
       <ol className="hand-ranking-list">
         {categories.map((category) => <li key={category}><span className="hand-ranking-list__rank">{rules.categoryRank[category] + 1}</span><strong>{rules.labels[category].zh}</strong><span>{rules.labels[category].en}</span></li>)}
       </ol>
-      {mode === 'SHORT_DECK' && <div className="hand-ranking-guide__notes"><p>同花大于葫芦</p><p>A-6-7-8-9 为有效顺子</p></div>}
+      {mode === 'SHORT_DECK' && <div className="hand-ranking-guide__notes"><p>同花大于葫芦</p><p>只有公共牌中的 A 可以作为 A-6-7-8-9 的低端牌。</p></div>}
     </section>
   </div>;
 }

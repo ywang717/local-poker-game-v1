@@ -87,12 +87,15 @@ export function classifyPreflopSituation(context: Pick<PublicTableContext, 'acti
 
   for (const action of context.actionHistory.filter((entry) => entry.street === 'PRE_FLOP')) {
     if (action.isBlind) continue;
-    if (action.action === 'call') callerCount += 1;
     const target = action.totalTo > 0 ? action.totalTo : currentBet + action.amount;
     const full = isFullRaise(action, currentBet, lastFullRaise);
     const increase = action.increase ?? Math.max(0, target - currentBet);
     const allInCall = action.action === 'all-in' && (action.isAllInCall ?? target <= currentBet);
-    const allInRaise = action.action === 'all-in' && !allInCall && target > currentBet;
+    const exhaustsStack = action.action === 'all-in' ||
+      (action.stackBeforeAction === action.amount && (action.action === 'raise-to' || action.action === 'bet-to'));
+    const allInRaise = exhaustsStack && !allInCall && target > currentBet;
+    if (target > currentBet) callerCount = 0;
+    else if (action.action === 'call' || allInCall) callerCount += 1;
     // An all-in is only the current price if no later full raise replaced it.
     // Keep its id separately from the last full aggressor so a short all-in
     // does not accidentally reopen raising rights or rewrite the open count.
@@ -133,16 +136,12 @@ export function classifyPreflopSituation(context: Pick<PublicTableContext, 'acti
   const ownStack = context.self.stack + context.self.handContribution;
   const currentAggressorId = jamAggressorId ?? lastAggressorId;
   const relevantAggressor = currentAggressorId ? context.players.find((player) => player.id === currentAggressorId) : undefined;
-  const relevantAggressorAction = currentAggressorId
-    ? [...context.actionHistory].reverse().find((action) => action.street === 'PRE_FLOP' && action.playerId === currentAggressorId && (action.isAggressiveRaise ?? (action.action === 'raise-to' || action.action === 'bet-to' || action.action === 'all-in')))
-    : undefined;
   const fallbackStacks = context.players.filter((player) => !player.folded && player.id !== context.aiPlayerId).map((player) => player.stack).filter(Number.isFinite);
-  const ownStackBeforeAction = context.self.stack + context.self.handContribution;
-  const aggressorStackBeforeAction = relevantAggressorAction?.stackBeforeAction
-    ?? (relevantAggressor ? relevantAggressor.stack + relevantAggressor.handContribution : undefined);
+  // Remaining chips plus commitments recover the whole starting stack,
+  // including blinds and earlier calls, even after a jam leaves zero behind.
   const effectiveStack = relevantAggressor
-    ? Math.min(ownStackBeforeAction, aggressorStackBeforeAction ?? relevantAggressor.stack)
-    : Math.min(ownStackBeforeAction, ...fallbackStacks);
+    ? Math.min(ownStack, relevantAggressor.stack + relevantAggressor.handContribution)
+    : Math.min(ownStack, ...fallbackStacks);
   const facingAllIn = Boolean(jamAggressorId);
   const situation = facingAllIn
     ? 'FACING_ALL_IN'

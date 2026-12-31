@@ -242,3 +242,22 @@ describe('action panel keyboard shortcuts', () => {
     expect(host.querySelector('button[aria-label="加注"]')?.getAttribute('title')).toContain('R');
   });
 });
+
+it('blocks table shortcuts while another modal is open', async () => {
+  const onAction = vi.fn();
+  await act(async () => root.render(<><ActionPanel game={headsUpGame()} playerId="human" onAction={onAction} /><section role="dialog" aria-modal="true"><button>关闭</button></section></>));
+  await pressKey(findButton('关闭'), 'f');
+  expect(onAction).not.toHaveBeenCalled();
+});
+
+it.each(['raise', 'call'])('confirms a stack-exhausting %s before committing chips', async kind => {
+  const game = headsUpGame();
+  if (kind === 'call') game.players[0].stack = 25;
+  const onAction = vi.fn();
+  await act(async () => root.render(<ActionPanel game={game} playerId="human" onAction={onAction} />));
+  if (kind === 'raise') await act(async () => setInputValue(host.querySelector('input')!, '5000'));
+  await pressKey(document, kind === 'raise' ? 'r' : 'c');
+  expect(onAction).not.toHaveBeenCalled();
+  await act(async () => findButton('确认全下').click());
+  expect(onAction).toHaveBeenCalledExactlyOnceWith({ kind: 'all-in' });
+});

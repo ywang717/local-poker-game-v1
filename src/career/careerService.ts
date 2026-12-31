@@ -237,7 +237,7 @@ export function leaveTable(career: CareerState, tableStack: number, requestedSes
   return refreshFinancialMarkers(next);
 }
 
-export function recordHand(career: CareerState, summary: HandSummary): CareerState {
+export function recordHand(career: CareerState, summary: HandSummary, sandboxPerHand = false): CareerState {
   if (!summary.handId) throw new Error('Hand id is required');
   if (career.recordedHandIds.includes(summary.handId)) return cloneCareer(career);
   const next = cloneCareer(career);
@@ -249,6 +249,11 @@ export function recordHand(career: CareerState, summary: HandSummary): CareerSta
   const fact = createHandStatsFact(summary, next.careerId ?? next.createdAt);
   if (fact) next.handStats = mergeHandStatsFacts(next.handStats ?? [], fact);
   next.recordedHandIds.push(summary.handId);
+  // Persist the credit with its hand ID so restoring settlement cannot pay twice.
+  if (sandboxPerHand) {
+    next.currentFunds += 30_000;
+    next.peakFunds = Math.max(next.peakFunds, next.currentFunds);
+  }
   return next;
 }
 

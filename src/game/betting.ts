@@ -147,19 +147,19 @@ export function applyAction(state: GameState, command: { playerId: string; actio
   if (targetContribution > next.currentBet) {
     next.currentBet = targetContribution;
     const increase = targetContribution - previousBet;
-    // Multiple short all-ins can cumulatively reopen betting once their total
-    // increase from the last full raise reaches a full raise.  Without this,
-    // players who already acted are incorrectly locked out of re-raising.
-    const lastFullRaiseTo = state.lastFullRaiseTo ?? previousBet;
-    const cumulativeIncrease = targetContribution - lastFullRaiseTo;
     const threshold = next.lastFullRaise || next.bigBlind;
-    isFullRaise = previousBet === 0 || increase >= threshold || cumulativeIncrease >= threshold;
-    if (isFullRaise) {
-      next.lastFullRaise = Math.max(1, increase >= threshold ? increase : cumulativeIncrease);
-      next.lastFullRaiseTo = targetContribution;
-      for (const other of next.players) {
-        if (other.id !== nextPlayer.id && !other.folded && !other.allIn) other.hasActedStreet = false;
-      }
+    const fullIncrement = increase >= threshold;
+    const cumulativeIncrease = targetContribution - (state.lastFullRaiseTo ?? previousBet);
+    // Preserve the cumulative reopening marker for history. Only an actual
+    // full increment sets the minimum size of the next raise.
+    isFullRaise = fullIncrement || cumulativeIncrease >= threshold;
+    if (fullIncrement) next.lastFullRaise = increase;
+    if (isFullRaise) next.lastFullRaiseTo = targetContribution;
+    for (const other of next.players) {
+      if (other.id === nextPlayer.id || !actionable(other)) continue;
+      // A caller between two short jams faces only the price change since
+      // their own last decision, even if the original opener can raise again.
+      if (targetContribution - other.streetContribution >= threshold) other.hasActedStreet = false;
     }
   }
 
