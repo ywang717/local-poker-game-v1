@@ -1,0 +1,174 @@
+{
+  "url": "http://127.0.0.1:4187/local-poker-game-v1/",
+  "tag": "acceptance-extra",
+  "results": [
+    {
+      "id": "raise-STANDARD",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.462
+    },
+    {
+      "id": "bet-STANDARD",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.334
+    },
+    {
+      "id": "raise-SHORT_DECK",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.319
+    },
+    {
+      "id": "bet-SHORT_DECK",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.328
+    },
+    {
+      "id": "settings-full-persistence",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.571
+    },
+    {
+      "id": "guide-and-hide-result-STANDARD",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.268
+    },
+    {
+      "id": "guide-and-hide-result-SHORT_DECK",
+      "engine": "chromium",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.248
+    },
+    {
+      "id": "raise-STANDARD",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.452
+    },
+    {
+      "id": "bet-STANDARD",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.439
+    },
+    {
+      "id": "raise-SHORT_DECK",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.421
+    },
+    {
+      "id": "bet-SHORT_DECK",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.367
+    },
+    {
+      "id": "settings-full-persistence",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.615
+    },
+    {
+      "id": "guide-and-hide-result-STANDARD",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.35
+    },
+    {
+      "id": "guide-and-hide-result-SHORT_DECK",
+      "engine": "webkit",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "status": "PASS",
+      "consoleErrors": [],
+      "networkErrors": [],
+      "seconds": 0.247
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+focusin INPUT  undefined 100
+input INPUT  undefined 5000
+keydown INPUT  Enter 5000
+focusin BUTTON 取消 undefined
+keyup BUTTON 取消 Enter
+alert 1
